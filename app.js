@@ -116,10 +116,6 @@ function showToast(message, type = 'info') {
 async function callBackendApi(action, payload = {}, customAuth = null) {
   const session = getUserSession();
 
-  if (session && session.isPreviewMode) {
-    return getDemoApiResponse(action, payload, session);
-  }
-
   const auth = customAuth || (session ? {
     username: session.username,
     password: session.password
@@ -354,18 +350,6 @@ const AuthModule = {
     }
 
     return { status: 'error', message: res.message || 'Invalid username or password.' };
-  },
-
-  async enterPreviewMode() {
-    const demoUser = {
-      username: 'demo.superadmin',
-      fullName: 'Adi Pranata (Demo)',
-      role: 'Superadmin',
-      siteAccess: 'ALL'
-    };
-    saveUserSession(demoUser, 'demo', true);
-    await this.onLoginSuccess(getUserSession());
-    showToast('Entered Live UI Demo Mode (Simulated Fleet Dataset).', 'info');
   },
 
   async onLoginSuccess(session) {
@@ -1830,15 +1814,7 @@ const UploadExcelModule = {
     const diagBody = document.getElementById('excel-diag-body');
     if (!diagBox || !diagTitle || !diagBody) return;
 
-    const session = getUserSession();
     const { totalDataRows, unmatchedUnits, excludedByDate, excludedByEffectiveDate, effectiveDateUnits } = this.diagnostics;
-
-    if (session && session.isPreviewMode && totalDataRows > 0 && this.parsedRows.length === 0) {
-      diagBox.classList.remove('hidden');
-      diagTitle.textContent = 'Live UI Demo Mode Active';
-      diagBody.textContent = `Read ${totalDataRows} rows from Excel, but you are currently in Live UI Demo Mode (which only simulates 4 sample units: EX-1320, EX-1351, DT-4012, DZ-85). Sign in with your real account to match your site ${AuthModule.currentSite} fleet.`;
-      return;
-    }
 
     if (unmatchedUnits.length > 0 || excludedByEffectiveDate > 0 || (totalDataRows > 0 && this.parsedRows.length === 0)) {
       diagBox.classList.remove('hidden');
@@ -3053,7 +3029,7 @@ const InputHmModule = {
         if (expected !== null) {
           const gap = Math.round((start - expected) * 100) / 100;
           if (gap < 0 && !row.hmReset) {
-            showToast(`Start HM for ${uid} (${start}) cannot be less than previous End HM (${expected}). Click ⚙️ on that row if hourmeter was replaced.`, 'error');
+            showToast(`Start HM for ${uid} (${start}) cannot be less than previous End HM (${expected}). Click ⚙️ on that row if meter was replaced.`, 'error');
             return;
           }
         }
