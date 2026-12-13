@@ -819,29 +819,93 @@ const DashboardModule = {
   },
 
   /**
-   * Calculates elapsed Down Duration anchored strictly to WIB (UTC+7).
-   * If viewing a historical dashboard end date earlier than today (WIB), caps duration at endDate 23:59 WIB.
+   * Calculates Pure BD Hours (excluding meal breaks 12:00-13:00 & 00:00-01:00, and off-shift gaps)
+   * anchored strictly to WIB (UTC+7) from BD Start Time up to current WIB time (or filter endDate).
    */
-  calculateDownDuration(startDate, timeIn) {
+  calculateDownDuration(startDate, timeIn, shiftOrUnit = '') {
     if (!startDate) return { text: '-', isCritical: false };
     const cleanTime = String(timeIn || '06:00').trim().padStart(5, '0');
     const startMs = Date.parse(`${startDate}T${cleanTime}:00+07:00`);
     if (isNaN(startMs)) return { text: '-', isCritical: false };
 
+    let resolvedShift = String(shiftOrUnit || '').trim().toUpperCase();
+    if (resolvedShift && resolvedShift !== '1_SHIFT' && resolvedShift !== '2_SHIFT') {
+      const fromLatest = (this.latestData?.byUnit || []).find((u) => u.unitId === shiftOrUnit);
+      const fromMaster = (AuthModule.masterData?.units || []).find((u) => u.unitId === shiftOrUnit);
+      resolvedShift = String(fromLatest?.shiftPattern || fromMaster?.shiftPattern || '2_SHIFT').toUpperCase();
+    }
+    const isOneShift = resolvedShift === '1_SHIFT';
+
     let refEndMs = Date.now();
     const filterEnd = document.getElementById('dash-end-date')?.value || '';
     const todayWib = getTodayWibYMD();
     if (filterEnd && filterEnd < todayWib) {
-      const endOfFilterMs = Date.parse(`${filterEnd}T23:59:59+07:00`);
+      const endShiftTime = isOneShift ? '17:00:00' : '05:00:00';
+      let endOfFilterMs = Date.parse(`${filterEnd}T${endShiftTime}+07:00`);
+      if (!isOneShift && !isNaN(endOfFilterMs)) {
+        endOfFilterMs += 24 * 3600000;
+      }
       if (!isNaN(endOfFilterMs)) {
         refEndMs = Math.min(refEndMs, endOfFilterMs);
       }
     }
 
-    const diffHrs = Math.max(0, (refEndMs - startMs) / 3600000);
+    if (refEndMs <= startMs) {
+      return { text: '0.0 Hrs', isCritical: false };
+    }
+
+    const overlap = (a1, a2, b1, b2) => Math.max(0, (Math.min(a2, b2) - Math.max(a1, b1)) / 3600000);
+    const startWibStr = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Jakarta',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).format(new Date(startMs));
+    const endWibStr = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Jakarta',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).format(new Date(refEndMs));
+
+    const sp = startWibStr.split('-').map(Number);
+    const ep = endWibStr.split('-').map(Number);
+    let cur = new Date(Date.UTC(sp[0], sp[1] - 1, sp[2], 12, 0, 0));
+    const endDay = new Date(Date.UTC(ep[0], ep[1] - 1, ep[2], 12, 0, 0));
+
+    let totalPureHrs = 0;
+    let guard = 0;
+    while (cur.getTime() <= endDay.getTime() && guard < 180) {
+      const y = cur.getUTCFullYear();
+      const m = String(cur.getUTCMonth() + 1).padStart(2, '0');
+      const d = String(cur.getUTCDate()).padStart(2, '0');
+      const ymd = `${y}-${m}-${d}`;
+      const isFri = cur.getUTCDay() === 5;
+
+      const dStart = Date.parse(`${ymd}T06:00:00+07:00`);
+      const dEnd = Date.parse(`${ymd}T${isFri ? '16:00:00' : '17:00:00'}+07:00`);
+      const dRest1 = Date.parse(`${ymd}T12:00:00+07:00`);
+      const dRest2 = Date.parse(`${ymd}T13:00:00+07:00`);
+      const dayPure = Math.max(0, overlap(startMs, refEndMs, dStart, dEnd) - overlap(startMs, refEndMs, dRest1, dRest2));
+
+      let nightPure = 0;
+      if (!isOneShift) {
+        const nStart = Date.parse(`${ymd}T18:00:00+07:00`);
+        const nRest1 = nStart + 6 * 3600000;
+        const nRest2 = nStart + 7 * 3600000;
+        const nEnd = nStart + 11 * 3600000;
+        nightPure = Math.max(0, overlap(startMs, refEndMs, nStart, nEnd) - overlap(startMs, refEndMs, nRest1, nRest2));
+      }
+
+      totalPureHrs += dayPure + nightPure;
+      cur.setUTCDate(cur.getUTCDate() + 1);
+      guard++;
+    }
+
+    const roundedHrs = Math.round(totalPureHrs * 10) / 10;
     return {
-      text: `${diffHrs.toFixed(1)} Hrs`,
-      isCritical: diffHrs >= 24
+      text: `${roundedHrs.toFixed(1)} Hrs`,
+      isCritical: roundedHrs >= 20
     };
   },
 
@@ -864,7 +928,7 @@ const DashboardModule = {
 
     tbody.innerHTML = list
       .map((item) => {
-        const dur = this.calculateDownDuration(item.startDate, item.timeIn);
+        const dur = this.calculateDownDuration(item.startDate, item.timeIn, item.shiftPattern || item.unitId);
         const durBadge = dur.isCritical
           ? `<span class="px-2 py-0.5 text-[11px] font-bold bg-rose-600 text-white rounded">${dur.text} (&gt;24h)</span>`
           : `<span class="px-2 py-0.5 text-[11px] font-semibold bg-amber-100 text-amber-800 rounded">${dur.text}</span>`;
