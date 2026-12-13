@@ -18,6 +18,23 @@ const APP_CONFIG = {
 let activeTabId = 'tab-dashboard';
 
 /**
+ * Helper mendapatkan tanggal hari ini standar WIB (Asia/Jakarta, YYYY-MM-DD)
+ */
+function getTodayWibYMD() {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Jakarta',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).format(new Date());
+  } catch (e) {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  }
+}
+
+/**
  * Toggle Show/Hide Password on Login Screen
  */
 function togglePasswordVisibility() {
@@ -801,12 +818,27 @@ const DashboardModule = {
     });
   },
 
+  /**
+   * Calculates elapsed Down Duration anchored strictly to WIB (UTC+7).
+   * If viewing a historical dashboard end date earlier than today (WIB), caps duration at endDate 23:59 WIB.
+   */
   calculateDownDuration(startDate, timeIn) {
     if (!startDate) return { text: '-', isCritical: false };
-    const parts = startDate.split('-').map(Number);
-    const tParts = String(timeIn || '06:00').split(':').map(Number);
-    const startMs = new Date(parts[0], parts[1] - 1, parts[2], tParts[0] || 0, tParts[1] || 0).getTime();
-    const diffHrs = Math.max(0, (Date.now() - startMs) / 3600000);
+    const cleanTime = String(timeIn || '06:00').trim().padStart(5, '0');
+    const startMs = Date.parse(`${startDate}T${cleanTime}:00+07:00`);
+    if (isNaN(startMs)) return { text: '-', isCritical: false };
+
+    let refEndMs = Date.now();
+    const filterEnd = document.getElementById('dash-end-date')?.value || '';
+    const todayWib = getTodayWibYMD();
+    if (filterEnd && filterEnd < todayWib) {
+      const endOfFilterMs = Date.parse(`${filterEnd}T23:59:59+07:00`);
+      if (!isNaN(endOfFilterMs)) {
+        refEndMs = Math.min(refEndMs, endOfFilterMs);
+      }
+    }
+
+    const diffHrs = Math.max(0, (refEndMs - startMs) / 3600000);
     return {
       text: `${diffHrs.toFixed(1)} Hrs`,
       isCritical: diffHrs >= 24
@@ -1477,6 +1509,7 @@ const UploadExcelModule = {
   diagnostics: {
     totalDataRows: 0,
     unmatchedUnits: [],
+    excludedByPrevMonth: 0,
     excludedByDate: 0,
     excludedByEffectiveDate: 0,
     effectiveDateUnits: []
@@ -1490,6 +1523,7 @@ const UploadExcelModule = {
     this.diagnostics = {
       totalDataRows: 0,
       unmatchedUnits: [],
+      excludedByPrevMonth: 0,
       excludedByDate: 0,
       excludedByEffectiveDate: 0,
       effectiveDateUnits: []
@@ -1687,6 +1721,7 @@ const UploadExcelModule = {
     this.diagnostics = {
       totalDataRows: 0,
       unmatchedUnits: [],
+      excludedByPrevMonth: 0,
       excludedByDate: 0,
       excludedByEffectiveDate: 0,
       effectiveDateUnits: []
@@ -1739,7 +1774,8 @@ const UploadExcelModule = {
     const effSkippedSet = new Set();
     const filterFrom = document.getElementById('excel-filter-from')?.value || '';
     const filterTo = document.getElementById('excel-filter-to')?.value || '';
-    const todayYMD = this.formatExcelDate(new Date());
+    const todayYMD = getTodayWibYMD();
+    const currentMonthStart = `${todayYMD.slice(0, 7)}-01`;
 
     for (let r = headerRowIdx + 1; r < matrix.length; r++) {
       const row = matrix[r];
@@ -1774,6 +1810,12 @@ const UploadExcelModule = {
       const segments = this.splitDailySegments(startDate, timeIn, endDate, rawTimeOut, isReady);
       let keptForIncident = 0;
       segments.forEach((seg) => {
+        // Proteksi Tutup Buku Bulan Lalu: Lewati segmen pada bulan sebelumnya
+        if (seg.date < currentMonthStart) {
+          this.diagnostics.excludedByPrevMonth += 1;
+          return;
+        }
+
         if ((filterFrom && seg.date < filterFrom) || (filterTo && seg.date > filterTo)) {
           this.diagnostics.excludedByDate += 1;
           return;
@@ -1814,12 +1856,15 @@ const UploadExcelModule = {
     const diagBody = document.getElementById('excel-diag-body');
     if (!diagBox || !diagTitle || !diagBody) return;
 
-    const { totalDataRows, unmatchedUnits, excludedByDate, excludedByEffectiveDate, effectiveDateUnits } = this.diagnostics;
+    const { totalDataRows, unmatchedUnits, excludedByPrevMonth, excludedByDate, excludedByEffectiveDate, effectiveDateUnits } = this.diagnostics;
 
-    if (unmatchedUnits.length > 0 || excludedByEffectiveDate > 0 || (totalDataRows > 0 && this.parsedRows.length === 0)) {
+    if (unmatchedUnits.length > 0 || excludedByPrevMonth > 0 || excludedByEffectiveDate > 0 || (totalDataRows > 0 && this.parsedRows.length === 0)) {
       diagBox.classList.remove('hidden');
       diagTitle.textContent = `Workbook Parsing Summary (${totalDataRows} Data Rows Scanned)`;
       const msgs = [];
+      if (excludedByPrevMonth > 0) {
+        msgs.push(`Protected ${excludedByPrevMonth} prior-month segment(s) from modification (historical month lock).`);
+      }
       if (unmatchedUnits.length > 0) {
         const previewList = unmatchedUnits.slice(0, 12).join(', ');
         const more = unmatchedUnits.length > 12 ? ` (+${unmatchedUnits.length - 12} more)` : '';
@@ -1849,7 +1894,8 @@ const UploadExcelModule = {
     const startMs = toMs(startYMD, timeIn);
     const effOut = isReady && timeOut ? timeOut : '05:00';
     let endMs = toMs(endYMD, effOut);
-    if (!isReady || (startYMD === endYMD && effOut === '05:00' && timeIn >= '06:00')) {
+    // Koreksi segmen Night Shift yang berakhir dini hari (00:00 - 05:30 keesokan paginya) pada tanggal shift yang sama
+    if (!isReady || (startYMD === endYMD && endMs <= startMs && effOut <= '05:30')) {
       endMs += 24 * 3600000;
     }
 
