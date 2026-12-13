@@ -676,7 +676,7 @@ const ReportModule = {
     document.getElementById('rep-tbody-active-bd').innerHTML = activeBds.length === 0
       ? `<tr><td colspan="7" class="px-3 py-3 text-center text-slate-400">Seluruh unit dalam status siap operasi (RFU).</td></tr>`
       : activeBds.map((b) => {
-          const dur = DashboardModule.calculateDownDuration(b.startDate, b.timeIn);
+          const dur = DashboardModule.calculateDownDuration(b.startDate, b.timeIn, b.shiftPattern || b.unitId);
           return `
             <tr class="border-b border-slate-200">
               <td class="px-2.5 py-1.5 font-bold text-rose-700">${b.unitId}</td>
@@ -1466,7 +1466,7 @@ const ReportModule = {
       curY += 2;
 
       const activeRows = (this.kpiData.activeBreakdowns || []).map((b) => {
-        const dur = DashboardModule.calculateDownDuration(b.startDate, b.timeIn);
+        const dur = DashboardModule.calculateDownDuration(b.startDate, b.timeIn, b.shiftPattern || b.unitId);
         return [b.unitId, b.model, `${b.startDate} (${b.timeIn})`, dur.text, b.code, sanitizePdfText(b.location || '-'), sanitizePdfText(b.problem || '-')];
       });
 
