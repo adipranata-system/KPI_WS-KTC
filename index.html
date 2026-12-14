@@ -419,6 +419,9 @@
               <tbody id="tbody-active-bd"></tbody>
             </table>
           </div>
+          <div class="px-4 py-2 bg-rose-50/40 border-t border-rose-100 text-[11px] text-slate-600">
+            <span class="font-semibold text-rose-800">Note:</span> Down Duration reflects accumulated <strong>Pure BD Hours</strong> (clean workshop shift hours excluding break times &amp; off-shift gaps, matching <code>Log_Breakdown</code>).
+          </div>
         </div>
 
         <!-- KPI Summary by Model Table -->
@@ -1745,6 +1748,9 @@
                 </thead>
                 <tbody id="rep-tbody-active-bd"></tbody>
               </table>
+              <div class="px-3 py-1.5 bg-slate-50 border-t border-slate-200 text-[10px] text-slate-500 italic">
+                *Catatan: Durasi Down dihitung berdasarkan akumulasi Pure BD Hours (jam kerja workshop bersih tanpa jam istirahat &amp; sesuai kuota shift pada Log_Breakdown).
+              </div>
             </div>
 
             <!-- 3.2 Rekapitulasi Per Model -->
@@ -1953,7 +1959,7 @@
   </div>
 
   <!-- External Application Logic Bundle (Split into Core + Report/PDF Module) -->
-  <script src="app.js?v=28"></script>
-  <script src="report-pdf.js?v=24"></script>
+  <script src="app.js?v=29"></script>
+  <script src="report-pdf.js?v=25"></script>
 </body>
 </html>
