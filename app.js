@@ -928,7 +928,11 @@ const DashboardModule = {
 
     tbody.innerHTML = list
       .map((item) => {
-        const dur = this.calculateDownDuration(item.startDate, item.timeIn, item.shiftPattern || item.unitId);
+        const hasDbPure = item.pureBdHours !== undefined && item.pureBdHours !== null && !isNaN(Number(item.pureBdHours));
+        const pureVal = hasDbPure ? Math.round(Number(item.pureBdHours) * 10) / 10 : null;
+        const dur = hasDbPure
+          ? { text: `${pureVal.toFixed(1)} Hrs`, isCritical: pureVal >= 20 }
+          : this.calculateDownDuration(item.startDate, item.timeIn, item.shiftPattern || item.unitId);
         const durBadge = dur.isCritical
           ? `<span class="px-2 py-0.5 text-[11px] font-bold bg-rose-600 text-white rounded">${dur.text} (&gt;24h)</span>`
           : `<span class="px-2 py-0.5 text-[11px] font-semibold bg-amber-100 text-amber-800 rounded">${dur.text}</span>`;
