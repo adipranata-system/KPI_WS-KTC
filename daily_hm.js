@@ -35,6 +35,15 @@ const InputHmModule = {
     return '2_SHIFT';
   },
 
+  compareUnitId(a, b) {
+    const idA = String(a ?? '').trim();
+    const idB = String(b ?? '').trim();
+    if (!idA && !idB) return 0;
+    if (!idA) return 1;
+    if (!idB) return -1;
+    return idA.localeCompare(idB, 'en', { numeric: true, sensitivity: 'base' });
+  },
+
   getEffectiveUnitsForSelectedDate() {
     if (Array.isArray(this.activeUnitsForDate)) {
       return this.activeUnitsForDate;
@@ -152,7 +161,8 @@ const InputHmModule = {
 
       const dl = document.getElementById('datalist-active-units');
       if (dl) {
-        dl.innerHTML = this.getEffectiveUnitsForSelectedDate()
+        dl.innerHTML = [...this.getEffectiveUnitsForSelectedDate()]
+          .sort((a, b) => this.compareUnitId(a.unitId, b.unitId))
           .map((u) => {
             const shiftTag = this.normalizeShiftPattern(u.shiftPattern) === '1_SHIFT' ? ' • 1 Shift' : '';
             return `<option value="${u.unitId}">${u.model} (${u.status}${shiftTag})</option>`;
@@ -167,16 +177,20 @@ const InputHmModule = {
 
       // Keep empty when no saved rows exist until user clicks Fill Units (W) or Auto-Fill
       this.operations = {
-        DAY: (res.operations?.DAY || []).map((r) => ({
-          ...r,
-          hmReset: String(r.remarks || '').startsWith('HM Reset:'),
-          showSettings: false
-        })),
-        NIGHT: (res.operations?.NIGHT || []).map((r) => ({
-          ...r,
-          hmReset: String(r.remarks || '').startsWith('HM Reset:'),
-          showSettings: false
-        }))
+        DAY: (res.operations?.DAY || [])
+          .map((r) => ({
+            ...r,
+            hmReset: String(r.remarks || '').startsWith('HM Reset:'),
+            showSettings: false
+          }))
+          .sort((a, b) => this.compareUnitId(a.unitId, b.unitId)),
+        NIGHT: (res.operations?.NIGHT || [])
+          .map((r) => ({
+            ...r,
+            hmReset: String(r.remarks || '').startsWith('HM Reset:'),
+            showSettings: false
+          }))
+          .sort((a, b) => this.compareUnitId(a.unitId, b.unitId))
       };
 
       this.syncShiftHeaders();
@@ -288,11 +302,13 @@ const InputHmModule = {
 
     // Only auto-fill units with status 'W' (Working) effective on selectedDate;
     // On NIGHT shift, exclude 1_SHIFT (Day Only) units automatically (can still be added via + Row for overtime)
-    const workingUnits = this.getEffectiveUnitsForSelectedDate().filter((u) => {
-      if (String(u.status || '').trim().toUpperCase() !== 'W') return false;
-      if (shiftName === 'NIGHT' && this.normalizeShiftPattern(u.shiftPattern) === '1_SHIFT') return false;
-      return true;
-    });
+    const workingUnits = this.getEffectiveUnitsForSelectedDate()
+      .filter((u) => {
+        if (String(u.status || '').trim().toUpperCase() !== 'W') return false;
+        if (shiftName === 'NIGHT' && this.normalizeShiftPattern(u.shiftPattern) === '1_SHIFT') return false;
+        return true;
+      })
+      .sort((a, b) => this.compareUnitId(a.unitId, b.unitId));
 
     if (workingUnits.length === 0) {
       showToast(
