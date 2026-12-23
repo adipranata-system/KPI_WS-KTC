@@ -36,6 +36,36 @@ function getTodayWibYMD() {
 }
 
 /**
+ * Helper HTML Escaping untuk mencegah XSS saat merender data dinamis ke innerHTML
+ */
+function escapeHtml(val) {
+  if (val === null || val === undefined) return '';
+  return String(val)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
+ * Helper mendapatkan bulan berjalan standar WIB (YYYY-MM)
+ */
+function getCurrentWibYM() {
+  return getTodayWibYMD().slice(0, 7);
+}
+
+/**
+ * Helper menggeser tanggal YYYY-MM-DD (atau dari hari ini WIB) sejumlah deltaDays
+ */
+function getWibDateOffsetYMD(deltaDays, baseYmd = null) {
+  const ref = baseYmd || getTodayWibYMD();
+  const [y, m, d] = ref.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + deltaDays, 12, 0, 0));
+  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+}
+
+/**
  * Toggle Show/Hide Password on Login Screen
  */
 function togglePasswordVisibility() {
@@ -73,8 +103,11 @@ function downloadCsvFile(filename, headers, rows, btnElement = null) {
     try {
       const escapeCell = (val) => {
         if (val === null || val === undefined) return '""';
-        const str = String(val).replace(/"/g, '""');
-        return `"${str}"`;
+        let str = String(val);
+        if (/^[=+\-@\t\r]/.test(str)) {
+          str = "'" + str;
+        }
+        return `"${str.replace(/"/g, '""')}"`;
       };
 
       const csvLines = ['sep=,', headers.map(escapeCell).join(',')];
@@ -135,8 +168,8 @@ async function callBackendApi(action, payload = {}, customAuth = null) {
   const session = getUserSession();
 
   const auth = customAuth || (session ? {
-    username: session.username,
-    password: session.password
+    token: session.token || '',
+    username: session.username
   } : {});
 
   try {
@@ -157,6 +190,11 @@ async function callBackendApi(action, payload = {}, customAuth = null) {
     const result = await response.json();
     if (result && result.message) {
       result.message = sanitizeSystemMessage(result.message);
+    }
+    if (result && result.code === 'SESSION_INVALID' && action !== 'LOGIN' && action !== 'LOGOUT') {
+      clearUserSession();
+      AuthModule.showLoginView();
+      showToast(result.message || 'Session expired. Please sign in again.', 'warning');
     }
     return result;
   } catch (error) {
@@ -181,10 +219,10 @@ function sanitizeSystemMessage(msg) {
 /**
  * Session Storage Management
  */
-function saveUserSession(userObj, rawPassword, isPreviewMode = false) {
+function saveUserSession(userObj, sessionToken, isPreviewMode = false) {
   const sessionData = {
+    token: String(sessionToken || ''),
     username: userObj.username,
-    password: rawPassword,
     fullName: userObj.fullName,
     role: userObj.role,
     siteAccess: userObj.siteAccess,
@@ -360,7 +398,7 @@ const AuthModule = {
     });
 
     if (res.status === 'success' && res.user) {
-      saveUserSession(res.user, cleanPass, false);
+      saveUserSession(res.user, res.token || '', false);
       const session = getUserSession();
       await this.onLoginSuccess(session);
       showToast(`Welcome back, ${res.user.fullName || res.user.username}!`, 'success');
@@ -467,7 +505,7 @@ const AuthModule = {
     dl.innerHTML = (this.masterData.units || [])
       .map((u) => {
         const shiftTag = u.shiftPattern === '1_SHIFT' ? ' • 1 Shift' : '';
-        return `<option value="${u.unitId}">${u.model} (${u.status}${shiftTag})</option>`;
+        return `<option value="${escapeHtml(u.unitId)}">${escapeHtml(u.model)} (${escapeHtml(u.status)}${shiftTag})</option>`;
       })
       .join('');
   },
@@ -494,7 +532,11 @@ const AuthModule = {
     showToast(`Switched active site to ${this.currentSite}.`, 'info');
   },
 
-  logout() {
+  async logout() {
+    const session = getUserSession();
+    if (session && session.token) {
+      callBackendApi('LOGOUT', {}).catch(() => {});
+    }
     clearUserSession();
     this.showLoginView();
     showToast('You have been logged out.', 'info');

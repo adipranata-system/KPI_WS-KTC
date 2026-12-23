@@ -35,37 +35,31 @@ const DashboardModule = {
     const endInput = document.getElementById('dash-end-date');
     if (!startInput || !endInput) return;
 
-    const now = new Date();
-    const fmt = (dt) => {
-      const y = dt.getFullYear();
-      const m = String(dt.getMonth() + 1).padStart(2, '0');
-      const d = String(dt.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
-    };
+    const todayWib = getTodayWibYMD();
+    const [curY, curM] = todayWib.split('-').map(Number);
 
     let startStr = '';
-    let endStr = fmt(now);
+    let endStr = todayWib;
     let label = '';
 
     if (preset === 'MTD') {
-      startStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+      startStr = `${todayWib.slice(0, 7)}-01`;
       label = 'Month-to-Date (MTD)';
     } else if (preset === 'LAST_7') {
-      const d7 = new Date(now);
-      d7.setDate(now.getDate() - 6);
-      startStr = fmt(d7);
+      startStr = getWibDateOffsetYMD(-6, todayWib);
       label = 'Last 7 Days';
     } else if (preset === 'YESTERDAY') {
-      const yest = new Date(now);
-      yest.setDate(now.getDate() - 1);
-      startStr = fmt(yest);
-      endStr = fmt(yest);
+      const yest = getWibDateOffsetYMD(-1, todayWib);
+      startStr = yest;
+      endStr = yest;
       label = 'Yesterday';
     } else if (preset === 'LAST_MONTH') {
-      const firstLast = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-      const lastLast = new Date(now.getFullYear(), now.getMonth(), 0);
-      startStr = fmt(firstLast);
-      endStr = fmt(lastLast);
+      const lastDayPrev = new Date(Date.UTC(curY, curM - 1, 0, 12, 0, 0));
+      const py = lastDayPrev.getUTCFullYear();
+      const pm = String(lastDayPrev.getUTCMonth() + 1).padStart(2, '0');
+      const pd = String(lastDayPrev.getUTCDate()).padStart(2, '0');
+      startStr = `${py}-${pm}-01`;
+      endStr = `${py}-${pm}-${pd}`;
       label = 'Last Month';
     }
 
@@ -435,18 +429,18 @@ const DashboardModule = {
           ? { text: `${pureVal.toFixed(1)} Hrs`, isCritical: pureVal >= 20 }
           : this.calculateDownDuration(item.startDate, item.timeIn, item.shiftPattern || item.unitId);
         const durBadge = dur.isCritical
-          ? `<span class="px-2 py-0.5 text-[11px] font-bold bg-rose-600 text-white rounded">${dur.text} (&gt;24h)</span>`
+          ? `<span class="px-2 py-0.5 text-[11px] font-bold bg-rose-600 text-white rounded">${dur.text} (&ge;20h)</span>`
           : `<span class="px-2 py-0.5 text-[11px] font-semibold bg-amber-100 text-amber-800 rounded">${dur.text}</span>`;
 
         return `
           <tr class="border-b border-slate-100 text-xs hover:bg-rose-50/40">
-            <td class="px-3 py-2 font-bold text-rose-700">${item.unitId}</td>
-            <td class="px-3 py-2 font-medium text-slate-700">${item.model}</td>
-            <td class="px-3 py-2">${item.startDate} (${item.timeIn})</td>
+            <td class="px-3 py-2 font-bold text-rose-700">${escapeHtml(item.unitId)}</td>
+            <td class="px-3 py-2 font-medium text-slate-700">${escapeHtml(item.model)}</td>
+            <td class="px-3 py-2">${escapeHtml(item.startDate)} (${escapeHtml(item.timeIn)})</td>
             <td class="px-3 py-2">${durBadge}</td>
-            <td class="px-3 py-2"><span class="px-1.5 py-0.5 bg-slate-200 rounded font-semibold">${item.code}</span></td>
-            <td class="px-3 py-2">${item.location || '-'}</td>
-            <td class="px-3 py-2 text-slate-600">${item.problem || '-'}</td>
+            <td class="px-3 py-2"><span class="px-1.5 py-0.5 bg-slate-200 rounded font-semibold">${escapeHtml(item.code)}</span></td>
+            <td class="px-3 py-2">${escapeHtml(item.location || '-')}</td>
+            <td class="px-3 py-2 text-slate-600">${escapeHtml(item.problem || '-')}</td>
           </tr>`;
       })
       .join('');
@@ -465,7 +459,7 @@ const DashboardModule = {
       .map(
         (m) => `
         <tr class="border-b border-slate-100 text-xs hover:bg-slate-50">
-          <td class="px-3 py-2.5 font-bold text-slate-800">${m.model}</td>
+          <td class="px-3 py-2.5 font-bold text-slate-800">${escapeHtml(m.model)}</td>
           <td class="px-3 py-2.5 text-right">${m.wh.toFixed(1)}</td>
           <td class="px-3 py-2.5 text-right text-rose-600 font-medium">${m.bdUnsched.toFixed(1)}</td>
           <td class="px-3 py-2.5 text-right font-semibold text-slate-700">${Number(m.freqUnsched) || 0}</td>
@@ -529,8 +523,8 @@ const DashboardModule = {
       .map(
         (u) => `
         <tr class="border-b border-slate-100 text-xs hover:bg-slate-50">
-          <td class="px-3 py-2 font-bold text-slate-800">${u.unitId}</td>
-          <td class="px-3 py-2 text-slate-600">${u.model}</td>
+          <td class="px-3 py-2 font-bold text-slate-800">${escapeHtml(u.unitId)}</td>
+          <td class="px-3 py-2 text-slate-600">${escapeHtml(u.model)}</td>
           <td class="px-3 py-2 text-right">${u.wh.toFixed(1)}</td>
           <td class="px-3 py-2 text-right text-rose-600 font-medium">${u.bdUnsched.toFixed(1)}</td>
           <td class="px-3 py-2 text-right font-semibold text-slate-700">${Number(u.freqUnsched) || 0}</td>
@@ -608,8 +602,7 @@ const HistoryModule = {
   init() {
     const picker = document.getElementById('hist-month-picker');
     if (picker && !picker.value) {
-      const now = new Date();
-      picker.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      picker.value = getCurrentWibYM();
     }
   },
 
@@ -780,15 +773,15 @@ const HistoryModule = {
           const isSched = m.category === 'SCHEDULED';
           return `
             <tr class="border-b border-slate-100 hover:bg-slate-50">
-              <td class="px-2.5 py-2 font-medium whitespace-nowrap">${m.date}</td>
-              <td class="px-2.5 py-2 font-bold text-slate-900 whitespace-nowrap">${m.unitId}</td>
-              <td class="px-2.5 py-2 text-slate-600 whitespace-nowrap">${m.model || '-'}</td>
-              <td class="px-2.5 py-2 font-mono text-[11px]">${m.wo || '-'}</td>
-              <td class="px-2.5 py-2"><span class="px-1.5 py-0.5 rounded font-bold text-[10px] ${isSched ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700'}">${m.code}</span></td>
-              <td class="px-2.5 py-2 font-mono text-[11px] whitespace-nowrap">${m.timeIn || '-'} - ${m.timeOut || 'Open'}</td>
+              <td class="px-2.5 py-2 font-medium whitespace-nowrap">${escapeHtml(m.date)}</td>
+              <td class="px-2.5 py-2 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(m.unitId)}</td>
+              <td class="px-2.5 py-2 text-slate-600 whitespace-nowrap">${escapeHtml(m.model || '-')}</td>
+              <td class="px-2.5 py-2 font-mono text-[11px]">${escapeHtml(m.wo || '-')}</td>
+              <td class="px-2.5 py-2"><span class="px-1.5 py-0.5 rounded font-bold text-[10px] ${isSched ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700'}">${escapeHtml(m.code)}</span></td>
+              <td class="px-2.5 py-2 font-mono text-[11px] whitespace-nowrap">${escapeHtml(m.timeIn || '-')} - ${escapeHtml(m.timeOut || 'Open')}</td>
               <td class="px-2.5 py-2 text-right font-bold ${isSched ? 'text-amber-700' : 'text-rose-600'}">${(Number(m.pureHours) || 0).toFixed(2)}h</td>
-              <td class="px-2.5 py-2 text-slate-700">${m.component || '-'}</td>
-              <td class="px-2.5 py-2 text-slate-600">${m.problem || '-'}</td>
+              <td class="px-2.5 py-2 text-slate-700">${escapeHtml(m.component || '-')}</td>
+              <td class="px-2.5 py-2 text-slate-600">${escapeHtml(m.problem || '-')}</td>
             </tr>`;
         })
         .join('');

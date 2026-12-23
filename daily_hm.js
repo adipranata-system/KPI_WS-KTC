@@ -81,8 +81,7 @@ const InputHmModule = {
   init() {
     const picker = document.getElementById('op-date-picker');
     if (picker && !picker.value) {
-      const now = new Date();
-      picker.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      picker.value = getTodayWibYMD();
     }
     this.selectedDate = picker ? picker.value : '';
 
@@ -165,7 +164,7 @@ const InputHmModule = {
           .sort((a, b) => this.compareUnitId(a.unitId, b.unitId))
           .map((u) => {
             const shiftTag = this.normalizeShiftPattern(u.shiftPattern) === '1_SHIFT' ? ' • 1 Shift' : '';
-            return `<option value="${u.unitId}">${u.model} (${u.status}${shiftTag})</option>`;
+            return `<option value="${escapeHtml(u.unitId)}">${escapeHtml(u.model)} (${escapeHtml(u.status)}${shiftTag})</option>`;
           })
           .join('');
       }
@@ -676,12 +675,12 @@ const InputHmModule = {
             <td class="px-2 py-1.5 text-center font-mono text-[11px] text-slate-400">${idx + 1}</td>
             <td class="px-2 py-1.5">
               <input type="text" id="hm-unit-${shiftName}-${idx}" list="datalist-active-units"
-                value="${row.unitId || ''}" placeholder="Unit ID..."
+                value="${escapeHtml(row.unitId || '')}" placeholder="Unit ID..."
                 onchange="InputHmModule.onRowChange('${shiftName}', ${idx}, 'unitId', this.value)"
                 onkeydown="InputHmModule.handleRowKeydown(event, '${shiftName}', ${idx}, 'unitId')"
                 onpaste="InputHmModule.handleGridPaste(event, '${shiftName}', ${idx}, 'unitId')"
                 class="w-full px-2 py-1 text-xs font-bold border border-slate-300 rounded focus:outline-none focus:border-blue-500" />
-              <div class="text-[10px] text-slate-400 truncate mt-0.5">${row.model || '-'}</div>
+              <div class="text-[10px] text-slate-400 truncate mt-0.5">${escapeHtml(row.model || '-')}</div>
             </td>
             <td class="px-2 py-1.5">
               <input type="number" id="hm-start-${shiftName}-${idx}" step="0.1"
@@ -756,8 +755,7 @@ const InputHmModule = {
     const endInput = document.getElementById('hm-export-end-date');
     const monthInput = document.getElementById('hm-export-month');
 
-    const now = new Date();
-    const fallbackDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const fallbackDate = getTodayWibYMD();
     const baseDate = this.selectedDate || fallbackDate;
 
     if (siteLabel) siteLabel.textContent = AuthModule.currentSite;

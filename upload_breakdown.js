@@ -161,7 +161,7 @@ const UploadExcelModule = {
 
         if (sheetSelect) {
           sheetSelect.innerHTML = names
-            .map((n) => `<option value="${n}" ${n === defaultSheet ? 'selected' : ''}>${n}</option>`)
+            .map((n) => `<option value="${escapeHtml(n)}" ${n === defaultSheet ? 'selected' : ''}>${escapeHtml(n)}</option>`)
             .join('');
           sheetSelect.disabled = false;
         }
@@ -420,14 +420,14 @@ const UploadExcelModule = {
 
     const sp = startYMD.split('-').map(Number);
     const ep = endYMD.split('-').map(Number);
-    let cur = new Date(sp[0], sp[1] - 1, sp[2], 12, 0, 0);
-    const end = new Date(ep[0], ep[1] - 1, ep[2], 12, 0, 0);
+    let cur = new Date(Date.UTC(sp[0], sp[1] - 1, sp[2], 12, 0, 0));
+    const end = new Date(Date.UTC(ep[0], ep[1] - 1, ep[2], 12, 0, 0));
 
     const out = [];
     let guard = 0;
     while (cur.getTime() <= end.getTime() && guard < 60) {
-      const ymd = this.formatExcelDate(cur);
-      const isFri = cur.getDay() === 5;
+      const ymd = `${cur.getUTCFullYear()}-${String(cur.getUTCMonth() + 1).padStart(2, '0')}-${String(cur.getUTCDate()).padStart(2, '0')}`;
+      const isFri = cur.getUTCDay() === 5;
       const isFirst = ymd === startYMD;
       const isLast = ymd === endYMD;
 
@@ -455,7 +455,7 @@ const UploadExcelModule = {
         isCarryOver: !isFirst
       });
 
-      cur.setDate(cur.getDate() + 1);
+      cur.setUTCDate(cur.getUTCDate() + 1);
       guard++;
     }
     return out;
@@ -567,15 +567,15 @@ const UploadExcelModule = {
 
         return `
           <tr class="border-b border-slate-100 text-xs hover:bg-slate-50">
-            <td class="px-3 py-2 font-medium">${item.startDate}</td>
-            <td class="px-3 py-2 font-bold text-slate-800">${item.unitId}</td>
-            <td class="px-3 py-2"><span class="px-1.5 py-0.5 bg-slate-200 rounded font-semibold">${item.code}</span></td>
+            <td class="px-3 py-2 font-medium">${escapeHtml(item.startDate)}</td>
+            <td class="px-3 py-2 font-bold text-slate-800">${escapeHtml(item.unitId)}</td>
+            <td class="px-3 py-2"><span class="px-1.5 py-0.5 bg-slate-200 rounded font-semibold">${escapeHtml(item.code)}</span></td>
             <td class="px-3 py-2">${badge}${carryOverTag}</td>
-            <td class="px-3 py-2">${item.timeIn}</td>
-            <td class="px-3 py-2">${isOpen ? '<em>Auto Shift End</em>' : `${item.finishDate} ${item.timeOut}`}</td>
+            <td class="px-3 py-2">${escapeHtml(item.timeIn)}</td>
+            <td class="px-3 py-2">${isOpen ? '<em>Auto Shift End</em>' : `${escapeHtml(item.finishDate)} ${escapeHtml(item.timeOut)}`}</td>
             <td class="px-3 py-2 text-right font-bold text-rose-600">${Number(item.pureHours).toFixed(2)}h</td>
-            <td class="px-3 py-2">${item.codeComponent || '-'}</td>
-            <td class="px-3 py-2 max-w-md truncate" title="${item.problem}">${item.problem || '-'}</td>
+            <td class="px-3 py-2">${escapeHtml(item.codeComponent || '-')}</td>
+            <td class="px-3 py-2 max-w-md truncate" title="${escapeHtml(item.problem)}">${escapeHtml(item.problem || '-')}</td>
           </tr>`;
       })
       .join('');
@@ -599,14 +599,36 @@ const UploadExcelModule = {
     if (progressBar) progressBar.style.width = '5%';
     if (progressPct) progressPct.textContent = '5%';
 
+    // Kelompokkan batch berdasarkan startDate agar satu tanggal tidak pernah terbelah ke dua batch
+    // (mencegah batch kedua menghapus segmen tanggal yang sama dari batch pertama).
+    const rowsByDate = {};
+    this.parsedRows.forEach((r) => {
+      const d = r.startDate || 'UNKNOWN';
+      if (!rowsByDate[d]) rowsByDate[d] = [];
+      rowsByDate[d].push(r);
+    });
     const batchSize = 150;
+    const batches = [];
+    let currentBatch = [];
+    Object.keys(rowsByDate).sort().forEach((d) => {
+      const dateRows = rowsByDate[d];
+      if (currentBatch.length > 0 && currentBatch.length + dateRows.length > batchSize) {
+        batches.push(currentBatch);
+        currentBatch = [];
+      }
+      currentBatch = currentBatch.concat(dateRows);
+    });
+    if (currentBatch.length > 0) batches.push(currentBatch);
+
     let totalInserted = 0;
     let totalUpdated = 0;
     let totalSkipped = 0;
+    let processedCount = 0;
 
-    for (let i = 0; i < this.parsedRows.length; i += batchSize) {
-      const chunk = this.parsedRows.slice(i, i + batchSize);
-      const processedCount = Math.min(i + batchSize, this.parsedRows.length);
+    for (let bIdx = 0; bIdx < batches.length; bIdx++) {
+      const chunk = batches[bIdx];
+      processedCount += chunk.length;
+      const i = processedCount - chunk.length;
       const pct = Math.round((processedCount / this.parsedRows.length) * 100);
 
       if (progressBar) progressBar.style.width = `${pct}%`;
@@ -672,6 +694,10 @@ const UploadExcelModule = {
     }
     const str = String(val).trim();
     if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str.slice(0, 10);
+    const dmy = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+    if (dmy) {
+      return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+    }
     return '';
   },
 

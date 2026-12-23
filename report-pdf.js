@@ -192,22 +192,22 @@ const ReportModule = {
     const monthPicker = document.getElementById('rep-month-picker');
     if (!startInput || !endInput) return;
 
-    const now = new Date();
-    const fmt = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    const todayWib = getTodayWibYMD();
+    const [curY, curM] = todayWib.split('-').map(Number);
 
     if (preset === 'LAST_7') {
-      const d7 = new Date(now);
-      d7.setDate(now.getDate() - 6);
-      startInput.value = fmt(d7);
-      endInput.value = fmt(now);
+      startInput.value = getWibDateOffsetYMD(-6, todayWib);
+      endInput.value = todayWib;
     } else if (preset === 'MTD') {
-      startInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
-      endInput.value = fmt(now);
+      startInput.value = `${todayWib.slice(0, 7)}-01`;
+      endInput.value = todayWib;
     } else if (preset === 'LAST_MONTH') {
-      const firstLast = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-      const lastLast = new Date(now.getFullYear(), now.getMonth(), 0);
-      startInput.value = fmt(firstLast);
-      endInput.value = fmt(lastLast);
+      const lastDayPrev = new Date(Date.UTC(curY, curM - 1, 0, 12, 0, 0));
+      const py = lastDayPrev.getUTCFullYear();
+      const pm = String(lastDayPrev.getUTCMonth() + 1).padStart(2, '0');
+      const pd = String(lastDayPrev.getUTCDate()).padStart(2, '0');
+      startInput.value = `${py}-${pm}-01`;
+      endInput.value = `${py}-${pm}-${pd}`;
     }
 
     if (monthPicker && startInput.value) {
@@ -616,7 +616,7 @@ const ReportModule = {
     if (elBab4) elBab4.textContent = this.analysisData.bab4Conclusion || '';
 
     const recList = document.getElementById('rep-recommendations-list');
-    recList.innerHTML = (this.analysisData.recommendations || []).map((r) => `<li>${r}</li>`).join('');
+    recList.innerHTML = (this.analysisData.recommendations || []).map((r) => `<li>${escapeHtml(r)}</li>`).join('');
     this.syncCustomNotes();
 
     // Render Report Charts
@@ -683,13 +683,13 @@ const ReportModule = {
             : DashboardModule.calculateDownDuration(b.startDate, b.timeIn, b.shiftPattern || b.unitId);
           return `
             <tr class="border-b border-slate-200">
-              <td class="px-2.5 py-1.5 font-bold text-rose-700">${b.unitId}</td>
-              <td class="px-2.5 py-1.5">${b.model}</td>
-              <td class="px-2.5 py-1.5">${b.startDate} (${b.timeIn})</td>
-              <td class="px-2.5 py-1.5 font-bold ${dur.isCritical ? 'text-rose-700' : 'text-amber-700'}">${dur.text}</td>
-              <td class="px-2.5 py-1.5 font-semibold">${b.code}</td>
-              <td class="px-2.5 py-1.5">${b.location || '-'}</td>
-              <td class="px-2.5 py-1.5">${b.problem || '-'}</td>
+              <td class="px-2.5 py-1.5 font-bold text-rose-700">${escapeHtml(b.unitId)}</td>
+              <td class="px-2.5 py-1.5">${escapeHtml(b.model)}</td>
+              <td class="px-2.5 py-1.5">${escapeHtml(b.startDate)} (${escapeHtml(b.timeIn)})</td>
+              <td class="px-2.5 py-1.5 font-bold ${dur.isCritical ? 'text-rose-700' : 'text-amber-700'}">${escapeHtml(dur.text)}</td>
+              <td class="px-2.5 py-1.5 font-semibold">${escapeHtml(b.code)}</td>
+              <td class="px-2.5 py-1.5">${escapeHtml(b.location || '-')}</td>
+              <td class="px-2.5 py-1.5">${escapeHtml(b.problem || '-')}</td>
             </tr>`;
         }).join('');
 
@@ -854,11 +854,11 @@ const ReportModule = {
         ? `<tr><td colspan="5" class="px-3 py-3 text-center text-slate-400">Tidak ada perubahan mutasi status armada (On-Hired &harr; Off-Hired) selama periode laporan ini.</td></tr>`
         : mutations.map((m) => `
             <tr class="border-b border-slate-200">
-              <td class="px-2.5 py-1.5 font-mono text-[10px] whitespace-nowrap">${m.timestamp}</td>
-              <td class="px-2.5 py-1.5 font-bold text-slate-900">${m.unitId}</td>
-              <td class="px-2.5 py-1.5 font-semibold text-amber-800">${m.actionType}</td>
-              <td class="px-2.5 py-1.5">${m.username}</td>
-              <td class="px-2.5 py-1.5">${m.detail}</td>
+              <td class="px-2.5 py-1.5 font-mono text-[10px] whitespace-nowrap">${escapeHtml(m.timestamp)}</td>
+              <td class="px-2.5 py-1.5 font-bold text-slate-900">${escapeHtml(m.unitId)}</td>
+              <td class="px-2.5 py-1.5 font-semibold text-amber-800">${escapeHtml(m.actionType)}</td>
+              <td class="px-2.5 py-1.5">${escapeHtml(m.username)}</td>
+              <td class="px-2.5 py-1.5">${escapeHtml(m.detail)}</td>
             </tr>`).join('');
     }
   },

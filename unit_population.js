@@ -44,8 +44,7 @@ const PopulationModule = {
   init() {
     const picker = document.getElementById('pop-month-picker');
     if (picker && !picker.value) {
-      const now = new Date();
-      picker.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      picker.value = getCurrentWibYM();
     }
     this.selectedMonth = picker ? picker.value : '';
   },
@@ -103,8 +102,7 @@ const PopulationModule = {
     this.inheritedFrom = res.inheritedFrom || '';
 
     // Synchronize current month masterData if selected period matches active month
-    const now = new Date();
-    const curYM = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const curYM = getCurrentWibYM();
     if (targetMonth === curYM) {
       AuthModule.masterData.units = res.units || [];
       AuthModule.masterData.allSiteUnits = res.allSiteUnits || [];
@@ -383,7 +381,7 @@ const PopulationModule = {
         if (isOverrideActive && u.status !== u._origStatus) {
           govHtml += `<div class="space-y-1">
             <span class="inline-block px-2 py-0.5 text-[10px] font-extrabold bg-rose-600 text-white rounded">FORCE OVERRIDE (${u._origStatus} &rarr; ${u.status})</span>
-            <input type="text" value="${(u.reason || '').replace(/"/g, '&quot;')}"
+            <input type="text" value="${escapeHtml(u.reason || '')}"
               oninput="PopulationModule.onOverrideReasonChange('${u.unitId}', this.value)"
               placeholder="Technical reason required for override..."
               class="w-full px-2 py-1 text-[11px] border border-rose-300 rounded bg-white focus:outline-none focus:border-rose-600" />
@@ -425,11 +423,11 @@ const PopulationModule = {
 
         return `
           <tr class="border-b border-slate-100 text-xs ${rowCls}">
-            <td class="px-4 py-2 font-bold ${isScrap ? 'line-through' : 'text-slate-900'}">${u.unitId}</td>
-            <td class="px-4 py-2">${u.category || '-'}</td>
-            <td class="px-4 py-2">${u.equipment || '-'}</td>
-            <td class="px-4 py-2">${u.brand || '-'}</td>
-            <td class="px-4 py-2 font-medium">${u.model}</td>
+            <td class="px-4 py-2 font-bold ${isScrap ? 'line-through' : 'text-slate-900'}">${escapeHtml(u.unitId)}</td>
+            <td class="px-4 py-2">${escapeHtml(u.category || '-')}</td>
+            <td class="px-4 py-2">${escapeHtml(u.equipment || '-')}</td>
+            <td class="px-4 py-2">${escapeHtml(u.brand || '-')}</td>
+            <td class="px-4 py-2 font-medium">${escapeHtml(u.model)}</td>
             <td class="px-4 py-2">
               <select ${disableSelect ? 'disabled' : ''}
                 onchange="PopulationModule.onInlineStatusChange('${u.unitId}', this.value)"
@@ -543,8 +541,7 @@ const PopulationModule = {
         const lastDay = new Date(Number(yStr), Number(mStr), 0).getDate();
         const minDate = `${this.selectedMonth}-01`;
         const maxDate = `${this.selectedMonth}-${String(lastDay).padStart(2, '0')}`;
-        const now = new Date();
-        const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        const todayStr = getTodayWibYMD();
 
         effDateInput.min = minDate;
         effDateInput.max = maxDate;
@@ -639,11 +636,11 @@ const PopulationModule = {
 
         return `
           <tr class="border-b border-slate-100 text-xs hover:bg-slate-50">
-            <td class="px-3 py-2 font-mono text-[11px] text-slate-600 whitespace-nowrap">${l.timestamp}</td>
-            <td class="px-3 py-2 font-semibold text-slate-800">${l.username}</td>
-            <td class="px-3 py-2 font-bold text-slate-900">${l.unitId}</td>
-            <td class="px-3 py-2"><span class="px-2 py-0.5 text-[10px] font-bold rounded ${badgeCls}">${l.actionType}</span></td>
-            <td class="px-3 py-2 text-slate-700">${l.detail}</td>
+            <td class="px-3 py-2 font-mono text-[11px] text-slate-600 whitespace-nowrap">${escapeHtml(l.timestamp)}</td>
+            <td class="px-3 py-2 font-semibold text-slate-800">${escapeHtml(l.username)}</td>
+            <td class="px-3 py-2 font-bold text-slate-900">${escapeHtml(l.unitId)}</td>
+            <td class="px-3 py-2"><span class="px-2 py-0.5 text-[10px] font-bold rounded ${badgeCls}">${escapeHtml(l.actionType)}</span></td>
+            <td class="px-3 py-2 text-slate-700">${escapeHtml(l.detail)}</td>
           </tr>`;
       })
       .join('');
