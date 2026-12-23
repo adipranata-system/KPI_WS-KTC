@@ -574,8 +574,65 @@ const AuthModule = {
 };
 
 /* ============================================================================
+ * THEME MODULE (LIGHT / DARK DISPLAY MODE)
+ * ============================================================================ */
+const ThemeModule = {
+  STORAGE_KEY: 'mps_theme',
+
+  init() {
+    let saved = null;
+    try {
+      saved = localStorage.getItem(this.STORAGE_KEY);
+    } catch (e) {}
+    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const mode = saved === 'dark' || saved === 'light' ? saved : (prefersDark ? 'dark' : 'light');
+    this.apply(mode, false);
+  },
+
+  isDark() {
+    return document.documentElement.classList.contains('dark');
+  },
+
+  apply(mode, persist = true) {
+    const dark = mode === 'dark';
+    document.documentElement.classList.toggle('dark', dark);
+    if (persist) {
+      try {
+        localStorage.setItem(this.STORAGE_KEY, dark ? 'dark' : 'light');
+      } catch (e) {}
+    }
+
+    document.querySelectorAll('.theme-icon-sun').forEach((el) => el.classList.toggle('hidden', !dark));
+    document.querySelectorAll('.theme-icon-moon').forEach((el) => el.classList.toggle('hidden', dark));
+    document.querySelectorAll('.theme-label').forEach((el) => {
+      el.textContent = dark ? 'Light' : 'Dark';
+    });
+
+    if (typeof Chart !== 'undefined' && Chart.defaults) {
+      Chart.defaults.color = dark ? '#cbd5e1' : '#475569';
+      Chart.defaults.borderColor = dark ? 'rgba(148, 163, 184, 0.15)' : 'rgba(148, 163, 184, 0.25)';
+    }
+  },
+
+  toggle() {
+    const next = this.isDark() ? 'light' : 'dark';
+    this.apply(next, true);
+    showToast(`Switched to ${next === 'dark' ? 'Dark' : 'Light'} Mode.`, 'info');
+  }
+};
+
+/* ============================================================================
  * INITIALIZE APPLICATION ON WINDOW LOAD
  * ============================================================================ */
 window.addEventListener('DOMContentLoaded', () => {
+  ThemeModule.init();
   AuthModule.init();
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      document.getElementById('modal-hist-bd-details')?.classList.add('hidden');
+      document.getElementById('modal-hm-export')?.classList.add('hidden');
+      document.getElementById('modal-roster-action')?.classList.add('hidden');
+    }
+  });
 });

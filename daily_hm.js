@@ -588,7 +588,8 @@ const InputHmModule = {
     }
 
     if (bdInfo && bdInfo.hours > 0) {
-      badges.push(`<span class="px-1.5 py-0.5 bg-rose-100 text-rose-700 font-bold rounded text-[10px]">BD ${bdInfo.hours}h (${bdInfo.codes.join('/')})</span>`);
+      const safeCodes = (bdInfo.codes || []).map((c) => escapeHtml(c)).join('/');
+      badges.push(`<span class="px-1.5 py-0.5 bg-rose-100 text-rose-700 font-bold rounded text-[10px]">BD ${Number(bdInfo.hours) || 0}h (${safeCodes})</span>`);
     }
 
     const gap = (!isNaN(start) && expectedStart !== null)

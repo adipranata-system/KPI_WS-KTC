@@ -8,6 +8,18 @@
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+    (function () {
+      try {
+        var saved = localStorage.getItem('mps_theme');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (saved === 'dark' || (!saved && prefersDark)) {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
 
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -28,6 +40,131 @@
     body {
       font-family: 'Inter', sans-serif;
     }
+
+    /* Dark Mode Global Surface & Control Overrides (excludes #pdf-printable-sheet) */
+    html.dark body {
+      background-color: #0f172a;
+      color: #e2e8f0;
+    }
+    html.dark .bg-white:not(#pdf-printable-sheet):not(#pdf-printable-sheet *) {
+      background-color: #1e293b !important;
+    }
+    html.dark .bg-slate-50:not(#pdf-printable-sheet):not(#pdf-printable-sheet *) {
+      background-color: #0f172a !important;
+    }
+    html.dark .bg-slate-100:not(#pdf-printable-sheet):not(#pdf-printable-sheet *) {
+      background-color: #1e293b !important;
+    }
+    html.dark .text-slate-900:not(#pdf-printable-sheet):not(#pdf-printable-sheet *) {
+      color: #f8fafc !important;
+    }
+    html.dark .text-slate-800:not(#pdf-printable-sheet):not(#pdf-printable-sheet *) {
+      color: #e2e8f0 !important;
+    }
+    html.dark .text-slate-700:not(#pdf-printable-sheet):not(#pdf-printable-sheet *) {
+      color: #cbd5e1 !important;
+    }
+    html.dark .text-slate-600:not(#pdf-printable-sheet):not(#pdf-printable-sheet *) {
+      color: #94a3b8 !important;
+    }
+    html.dark .border-slate-200:not(#pdf-printable-sheet):not(#pdf-printable-sheet *),
+    html.dark .border-slate-100:not(#pdf-printable-sheet):not(#pdf-printable-sheet *),
+    html.dark .border-slate-300:not(#pdf-printable-sheet):not(#pdf-printable-sheet *) {
+      border-color: #334155 !important;
+    }
+    html.dark input:not(#pdf-printable-sheet *):not([type="checkbox"]):not([type="radio"]),
+    html.dark select:not(#pdf-printable-sheet *):not(#global-site-selector),
+    html.dark textarea:not(#pdf-printable-sheet *) {
+      background-color: #0f172a !important;
+      color: #f1f5f9 !important;
+      border-color: #475569 !important;
+    }
+    html.dark tr:not(#pdf-printable-sheet *):hover {
+      background-color: rgba(51, 65, 85, 0.45) !important;
+    }
+    html.dark .bg-amber-50:not(#pdf-printable-sheet *),
+    html.dark .bg-amber-50\/90:not(#pdf-printable-sheet *),
+    html.dark .bg-amber-50\/80:not(#pdf-printable-sheet *),
+    html.dark .bg-amber-50\/30:not(#pdf-printable-sheet *),
+    html.dark .bg-amber-100:not(#pdf-printable-sheet *),
+    html.dark .bg-amber-200:not(#pdf-printable-sheet *) {
+      background-color: rgba(120, 53, 15, 0.35) !important;
+    }
+    html.dark .bg-indigo-50:not(#pdf-printable-sheet *),
+    html.dark .bg-indigo-50\/90:not(#pdf-printable-sheet *),
+    html.dark .bg-indigo-100:not(#pdf-printable-sheet *),
+    html.dark .bg-indigo-200:not(#pdf-printable-sheet *) {
+      background-color: rgba(49, 46, 129, 0.42) !important;
+    }
+    html.dark .bg-blue-50:not(#pdf-printable-sheet *),
+    html.dark .bg-blue-50\/70:not(#pdf-printable-sheet *),
+    html.dark .bg-blue-50\/60:not(#pdf-printable-sheet *),
+    html.dark .bg-blue-50\/30:not(#pdf-printable-sheet *),
+    html.dark .bg-blue-100:not(#pdf-printable-sheet *) {
+      background-color: rgba(30, 58, 138, 0.35) !important;
+    }
+    html.dark .bg-rose-50:not(#pdf-printable-sheet *),
+    html.dark .bg-rose-100:not(#pdf-printable-sheet *) {
+      background-color: rgba(136, 19, 55, 0.35) !important;
+    }
+    html.dark .bg-emerald-50:not(#pdf-printable-sheet *),
+    html.dark .bg-emerald-50\/40:not(#pdf-printable-sheet *),
+    html.dark .bg-emerald-100:not(#pdf-printable-sheet *) {
+      background-color: rgba(6, 78, 59, 0.35) !important;
+    }
+    html.dark .bg-teal-100:not(#pdf-printable-sheet *) {
+      background-color: rgba(19, 78, 74, 0.4) !important;
+    }
+    html.dark .bg-cyan-100:not(#pdf-printable-sheet *) {
+      background-color: rgba(22, 78, 99, 0.4) !important;
+    }
+    html.dark .bg-purple-100:not(#pdf-printable-sheet *) {
+      background-color: rgba(88, 28, 135, 0.4) !important;
+    }
+    html.dark .bg-slate-200:not(#pdf-printable-sheet *) {
+      background-color: #334155 !important;
+    }
+    html.dark .bg-slate-50\/70:not(#pdf-printable-sheet *) {
+      background-color: rgba(15, 23, 42, 0.75) !important;
+    }
+    html.dark .text-blue-900:not(#pdf-printable-sheet *),
+    html.dark .text-blue-800:not(#pdf-printable-sheet *),
+    html.dark .text-blue-700:not(#pdf-printable-sheet *) {
+      color: #93c5fd !important;
+    }
+    html.dark .text-amber-950:not(#pdf-printable-sheet *),
+    html.dark .text-amber-900:not(#pdf-printable-sheet *),
+    html.dark .text-amber-800:not(#pdf-printable-sheet *) {
+      color: #fcd34d !important;
+    }
+    html.dark .text-rose-950:not(#pdf-printable-sheet *),
+    html.dark .text-rose-900:not(#pdf-printable-sheet *),
+    html.dark .text-rose-800:not(#pdf-printable-sheet *),
+    html.dark .text-rose-700:not(#pdf-printable-sheet *) {
+      color: #fda4af !important;
+    }
+    html.dark .text-emerald-800:not(#pdf-printable-sheet *),
+    html.dark .text-emerald-700:not(#pdf-printable-sheet *) {
+      color: #6ee7b7 !important;
+    }
+    html.dark .text-indigo-950:not(#pdf-printable-sheet *),
+    html.dark .text-indigo-900:not(#pdf-printable-sheet *),
+    html.dark .text-indigo-800:not(#pdf-printable-sheet *),
+    html.dark .text-indigo-700:not(#pdf-printable-sheet *) {
+      color: #a5b4fc !important;
+    }
+    html.dark .text-teal-800:not(#pdf-printable-sheet *),
+    html.dark .text-teal-700:not(#pdf-printable-sheet *) {
+      color: #5eead4 !important;
+    }
+    html.dark .text-cyan-800:not(#pdf-printable-sheet *),
+    html.dark .text-purple-800:not(#pdf-printable-sheet *) {
+      color: #e9d5ff !important;
+    }
+    html.dark #pdf-printable-sheet {
+      background-color: #ffffff !important;
+      color: #1e293b !important;
+    }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased">
@@ -38,8 +175,19 @@
   <!-- ========================================================= -->
   <!-- 1. LOGIN SCREEN                                           -->
   <!-- ========================================================= -->
-  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
-    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl p-8 border border-slate-200">
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-100 via-slate-200 to-slate-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 transition-colors">
+    <div class="relative w-full max-w-md bg-white dark:bg-slate-800 rounded-2xl shadow-2xl p-8 border border-slate-200 dark:border-slate-700">
+      <button type="button" id="btn-theme-toggle-login" onclick="ThemeModule.toggle()"
+        title="Switch Light / Dark Mode" aria-label="Switch Light or Dark Mode"
+        class="absolute top-4 right-4 p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-200 border border-slate-200 dark:border-slate-600 transition">
+        <svg class="theme-icon-sun hidden w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+        </svg>
+        <svg class="theme-icon-moon w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+        </svg>
+      </button>
+
       <div class="text-center mb-6">
         <img src="logo-ktc.png" alt="PT. KTC Coal Mining &amp; Energy"
           onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
@@ -47,30 +195,30 @@
         <div class="hidden inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-blue-600 text-white font-extrabold text-lg tracking-wider mb-3 shadow-lg shadow-blue-600/30">
           MPS
         </div>
-        <div class="flex items-center justify-center gap-2">
-          <h1 class="text-xl font-extrabold text-slate-900 tracking-tight uppercase">Machine Performance System</h1>
-          <span class="px-2 py-0.5 text-[10px] font-extrabold bg-blue-100 text-blue-800 border border-blue-200 rounded-full">v2.0</span>
-        </div>
-        <p class="text-[11px] font-semibold text-blue-700 mt-1">Part of AP Systems (Adi Pranata Systems) Ecosystem</p>
-        <p class="text-[11px] text-slate-400 mt-0.5">Heavy Equipment Availability &amp; Reliability Portal</p>
+        <h1 class="text-xl font-extrabold text-slate-900 dark:text-white tracking-tight uppercase leading-snug">
+          Machine Performance System
+          <span class="inline-block align-middle ml-1 px-2 py-0.5 text-[10px] font-extrabold bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-200 border border-blue-200 dark:border-blue-700 rounded-full">v2.0</span>
+        </h1>
+        <p class="text-[11px] font-semibold text-blue-700 dark:text-blue-400 mt-1.5">Part of the AP Systems (Adi Pranata Systems) Ecosystem</p>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Heavy Equipment Availability &amp; Reliability Portal</p>
       </div>
 
       <form id="form-login" class="space-y-4">
         <div>
-          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Username</label>
+          <label for="login-username" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase mb-1">Username</label>
           <input type="text" id="login-username" required autocomplete="username"
             placeholder="Enter username"
             class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Password</label>
+          <label for="login-password" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase mb-1">Password</label>
           <div class="relative">
             <input type="password" id="login-password" required autocomplete="current-password"
               placeholder="Enter password"
               class="w-full pl-3.5 pr-10 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            <button type="button" onclick="togglePasswordVisibility()" title="Show / Hide Password"
-              class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-slate-600">
+            <button type="button" onclick="togglePasswordVisibility()" title="Show / Hide Password" aria-label="Show or hide password"
+              class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
               <svg id="icon-eye-open" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                 <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
@@ -83,13 +231,13 @@
         </div>
 
         <div class="flex items-center justify-between">
-          <label class="inline-flex items-center gap-2 cursor-pointer text-xs text-slate-600">
+          <label class="inline-flex items-center gap-2 cursor-pointer text-xs text-slate-600 dark:text-slate-300">
             <input type="checkbox" id="login-remember-user" class="w-3.5 h-3.5 text-blue-600 rounded border-slate-300" />
             <span>Remember my username</span>
           </label>
         </div>
 
-        <div id="login-error-msg" class="text-xs text-rose-600 font-semibold min-h-[1.25rem]"></div>
+        <div id="login-error-msg" role="alert" class="text-xs text-rose-600 dark:text-rose-400 font-semibold empty:hidden"></div>
 
         <button type="submit" id="btn-login-submit"
           class="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm rounded-xl shadow-md transition">
@@ -98,16 +246,16 @@
       </form>
 
       <!-- System Architect & Intellectual Property Notice -->
-      <div class="mt-6 pt-4 border-t border-slate-100 text-center space-y-1.5">
-        <p class="text-xs font-semibold text-slate-700">
-          System Architect &amp; Designed by:
+      <div class="mt-6 pt-4 border-t border-slate-200 dark:border-slate-700 text-center space-y-1.5">
+        <p class="text-xs font-semibold text-slate-700 dark:text-slate-300">
+          System Architecture &amp; Design by:
           <a href="https://www.linkedin.com/in/adi-pranata-86449658/" target="_blank" rel="noopener noreferrer"
-            class="text-blue-600 hover:text-blue-800 underline font-bold transition">
+            class="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 underline font-bold transition">
             Adi Pranata
           </a>
         </p>
-        <p class="text-[10px] leading-relaxed text-slate-400">
-          &copy; 2026 Adi Pranata. All Rights Reserved. This software architecture, source code, and analytical engine are protected under the Copyright Law of the Republic of Indonesia (Law No. 28 of 2014 on Copyright) and international copyright treaties. Unauthorized reproduction, modification, reverse engineering, or distribution without prior written consent from the author is strictly prohibited.
+        <p class="text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
+          &copy; 2026 Adi Pranata. All rights reserved. This software architecture, source code, and analytical engine are protected under the Copyright Law of the Republic of Indonesia (Law No. 28 of 2014 on Copyright) and international copyright treaties. Unauthorized reproduction, modification, reverse engineering, or distribution without prior written consent from the author is strictly prohibited.
         </p>
       </div>
     </div>
@@ -145,6 +293,17 @@
               <option value="TNPN" class="text-slate-900">TNPN</option>
             </select>
           </div>
+
+          <button type="button" id="btn-theme-toggle-app" onclick="ThemeModule.toggle()" title="Switch Light / Dark Mode" aria-label="Switch Light or Dark Mode"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg transition">
+            <svg class="theme-icon-sun hidden w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+            <svg class="theme-icon-moon w-3.5 h-3.5 text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+            </svg>
+            <span class="theme-label hidden md:inline">Dark</span>
+          </button>
 
           <button type="button" id="btn-global-refresh" onclick="refreshCurrentView()" title="Reload Latest Data"
             class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg transition">
@@ -676,12 +835,14 @@
           </div>
 
           <!-- Modern Drag & Drop Excel Upload Zone -->
-          <div id="excel-drop-zone"
+          <div id="excel-drop-zone" role="button" tabindex="0"
+            aria-label="Browse or drop Daily Report Machine Excel file"
             onclick="document.getElementById('excel-file-input').click()"
+            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('excel-file-input').click();}"
             ondragover="UploadExcelModule.handleDragOver(event)"
             ondragleave="UploadExcelModule.handleDragLeave(event)"
             ondrop="UploadExcelModule.handleDrop(event)"
-            class="border-2 border-dashed border-slate-300 hover:border-blue-500 bg-slate-50/70 hover:bg-blue-50/40 rounded-xl p-5 text-center cursor-pointer transition">
+            class="border-2 border-dashed border-slate-300 hover:border-blue-500 bg-slate-50/70 hover:bg-blue-50/40 rounded-xl p-5 text-center cursor-pointer transition focus:outline-none focus:ring-2 focus:ring-blue-500">
             <input type="file" id="excel-file-input" accept=".xlsx,.xls" class="hidden"
               onchange="UploadExcelModule.handleFileSelect(event)" />
             <div class="flex flex-col items-center justify-center gap-1.5">
@@ -702,7 +863,7 @@
           <!-- Worksheet Selector & Date Range Filters -->
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
             <div>
-              <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Excel Worksheet Tab</label>
+              <label for="excel-sheet-select" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Excel Worksheet Tab</label>
               <select id="excel-sheet-select" disabled onchange="UploadExcelModule.onSheetChange(this.value)"
                 class="w-full px-3 py-2 text-xs font-semibold border border-slate-300 rounded-lg bg-white disabled:bg-slate-100 disabled:text-slate-400 focus:outline-none focus:border-blue-500">
                 <option value="">-- Load Excel File First --</option>
@@ -710,13 +871,13 @@
             </div>
 
             <div>
-              <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Filter From Date (Optional)</label>
+              <label for="excel-filter-from" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Filter From Date (Optional)</label>
               <input type="date" id="excel-filter-from" onchange="UploadExcelModule.reprocessCachedSheet()"
                 class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500" />
             </div>
 
             <div>
-              <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Filter To Date (Optional)</label>
+              <label for="excel-filter-to" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Filter To Date (Optional)</label>
               <input type="date" id="excel-filter-to" onchange="UploadExcelModule.reprocessCachedSheet()"
                 class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500" />
             </div>
@@ -825,7 +986,7 @@
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-3">
               <div>
-                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Operational Date</label>
+                <label for="op-date-picker" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Operational Date</label>
                 <div class="flex items-center gap-1.5">
                   <button type="button" onclick="InputHmModule.shiftDateBy(-1)" title="Previous Date"
                     class="px-2 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg border border-slate-300 transition">
@@ -902,7 +1063,7 @@
 
               <div class="flex flex-wrap items-center gap-1.5">
                 <div class="flex items-center gap-1 mr-1">
-                  <label class="text-[11px] font-semibold text-slate-700">Rain:</label>
+                  <label for="rain-day-hours" class="text-[11px] font-semibold text-slate-700">Rain:</label>
                   <input type="number" id="rain-day-hours" step="0.1" min="0" max="10" value="0"
                     oninput="InputHmModule.updateRainHours('DAY', this.value)"
                     class="w-16 px-2 py-1 text-xs font-bold border border-slate-300 rounded bg-white text-right" />
@@ -951,7 +1112,7 @@
 
               <div class="flex flex-wrap items-center gap-1.5">
                 <div class="flex items-center gap-1 mr-1">
-                  <label class="text-[11px] font-semibold text-slate-700">Rain:</label>
+                  <label for="rain-night-hours" class="text-[11px] font-semibold text-slate-700">Rain:</label>
                   <input type="number" id="rain-night-hours" step="0.1" min="0" max="10" value="0"
                     oninput="InputHmModule.updateRainHours('NIGHT', this.value)"
                     class="w-16 px-2 py-1 text-xs font-bold border border-slate-300 rounded bg-white text-right" />
@@ -1006,11 +1167,12 @@
       </section>
 
       <!-- Hybrid Export CSV Modal for Daily HM Input (Date Range vs Full Month from Database) -->
-      <div id="modal-hm-export" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+      <div id="modal-hm-export" role="dialog" aria-modal="true" aria-labelledby="modal-hm-export-title"
+        class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
           <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
             <div>
-              <h3 class="text-sm font-extrabold uppercase tracking-wide">Export Operational HM Logs (CSV)</h3>
+              <h3 id="modal-hm-export-title" class="text-sm font-extrabold uppercase tracking-wide">Export Operational HM Logs (CSV)</h3>
               <p class="text-[11px] text-slate-300 mt-0.5">Fetches verified saved records directly from Central Fleet Database</p>
             </div>
             <button type="button" onclick="InputHmModule.closeExportModal()" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button>
@@ -1104,7 +1266,7 @@
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-3">
               <div>
-                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Roster Period (Month)</label>
+                <label for="pop-month-picker" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Roster Period (Month)</label>
                 <input type="month" id="pop-month-picker" onchange="PopulationModule.loadMonth()"
                   class="px-3 py-1.5 text-xs font-bold border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500" />
               </div>
@@ -1154,14 +1316,14 @@
           <div class="bg-white p-3.5 rounded-xl border border-indigo-200 flex items-center justify-between">
             <div>
               <div class="text-xs font-bold text-slate-800">On-Hired: 2 Shift</div>
-              <div class="text-[10px] font-semibold text-indigo-700">Day &amp; Night (20h/hari)</div>
+              <div class="text-[10px] font-semibold text-indigo-700">Day &amp; Night (20h/day)</div>
             </div>
             <span id="pop-count-2shift" class="text-xl font-extrabold text-indigo-600">0</span>
           </div>
           <div class="bg-white p-3.5 rounded-xl border border-teal-200 flex items-center justify-between">
             <div>
               <div class="text-xs font-bold text-slate-800">On-Hired: 1 Shift</div>
-              <div class="text-[10px] font-semibold text-teal-700">Day Only (10h/hari)</div>
+              <div class="text-[10px] font-semibold text-teal-700">Day Only (10h/day)</div>
             </div>
             <span id="pop-count-1shift" class="text-xl font-extrabold text-teal-600">0</span>
           </div>
@@ -1262,7 +1424,8 @@
       </section>
 
       <!-- Mid-Month One-Way Roster Governance Modal -->
-      <div id="modal-roster-action" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+      <div id="modal-roster-action" role="dialog" aria-modal="true" aria-labelledby="modal-roster-title"
+        class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
           <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
             <div>
@@ -1948,12 +2111,12 @@
           <strong class="text-slate-700">MPS v2.0 (Machine Performance System)</strong>
         </div>
         <div class="text-center sm:text-right">
-          System Architect &amp; Designed by:
+          System Architecture &amp; Design by:
           <a href="https://www.linkedin.com/in/adi-pranata-86449658/" target="_blank" rel="noopener noreferrer"
             class="text-blue-600 hover:text-blue-800 font-bold underline">
             Adi Pranata
           </a>
-          &bull; &copy; 2026 All Rights Reserved (Protected under Law No. 28 of 2014 on Copyright).
+          &bull; &copy; 2026 All rights reserved (Protected under Law No. 28 of 2014 on Copyright).
         </div>
       </div>
     </footer>
