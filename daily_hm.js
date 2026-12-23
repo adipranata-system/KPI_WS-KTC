@@ -16,6 +16,7 @@ const InputHmModule = {
   shortcutsBound: false,
   exportMode: 'RANGE',
   activeUnitsForDate: null,
+  _loadSeq: 0,
   lastHmMap: {},
   lastHmInfoMap: {},
   breakdownMap: { DAY: {}, NIGHT: {} },
@@ -120,9 +121,7 @@ const InputHmModule = {
   shiftDateBy(deltaDays) {
     const picker = document.getElementById('op-date-picker');
     if (!picker || !picker.value) return;
-    const parts = picker.value.split('-').map(Number);
-    const dt = new Date(parts[0], parts[1] - 1, parts[2] + deltaDays);
-    picker.value = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    picker.value = getWibDateOffsetYMD(deltaDays, picker.value);
     this.loadDate();
   },
 
@@ -144,10 +143,12 @@ const InputHmModule = {
     const statusMsg = document.getElementById('op-status-msg');
     if (statusMsg) statusMsg.textContent = `Loading operational schedule for ${dateYMD}...`;
 
+    const reqSeq = ++this._loadSeq;
     const res = await callBackendApi('GET_DAILY_OPERATION', {
       site: AuthModule.currentSite,
       date: dateYMD
     });
+    if (reqSeq !== this._loadSeq) return;
 
     if (res.status === 'success') {
       this.dayName = res.dayName || '';
@@ -434,13 +435,20 @@ const InputHmModule = {
     const end = parseFloat(row.hmEnd);
     row.wh = !isNaN(start) && !isNaN(end) ? Math.round((end - start) * 100) / 100 : 0;
 
-    // Auto-propagate Day End HM to Night Start HM for the same unit
+    // Auto-propagate Day End HM to Night Start HM for the same unit (case-insensitive)
     if (shiftName === 'DAY' && field === 'hmEnd' && row.unitId) {
-      const nightRow = this.operations.NIGHT.find((r) => String(r.unitId || '').trim() === String(row.unitId).trim());
-      if (nightRow && !isNaN(end)) {
-        nightRow.hmStart = end;
-        const nEnd = parseFloat(nightRow.hmEnd);
-        nightRow.wh = !isNaN(nEnd) ? Math.round((nEnd - end) * 100) / 100 : 0;
+      const uidLower = String(row.unitId).trim().toLowerCase();
+      const nightRow = this.operations.NIGHT.find((r) => String(r.unitId || '').trim().toLowerCase() === uidLower);
+      if (nightRow) {
+        if (!isNaN(end)) {
+          nightRow.hmStart = end;
+          const nEnd = parseFloat(nightRow.hmEnd);
+          nightRow.wh = !isNaN(nEnd) ? Math.round((nEnd - end) * 100) / 100 : 0;
+        } else if (String(row.hmEnd ?? '').trim() === '') {
+          const expectedNight = this.getExpectedStartHm('NIGHT', nightRow.unitId);
+          nightRow.hmStart = expectedNight !== null ? expectedNight : '';
+          nightRow.wh = 0;
+        }
         this.renderShiftTable('NIGHT');
       }
     }
@@ -542,7 +550,7 @@ const InputHmModule = {
 
     let lastDateRaw = '';
     if (shiftName === 'NIGHT') {
-      const dayRow = this.operations.DAY.find((r) => String(r.unitId || '').trim() === String(row.unitId || '').trim());
+      const dayRow = this.operations.DAY.find((r) => String(r.unitId || '').trim().toLowerCase() === String(row.unitId || '').trim().toLowerCase());
       if (dayRow && dayRow.hmEnd !== '' && !isNaN(parseFloat(dayRow.hmEnd))) {
         lastDateRaw = this.selectedDate;
       } else if (this.lastHmInfoMap[row.unitId]?.date) {
@@ -605,7 +613,7 @@ const InputHmModule = {
       } else if (diff > maxQuota) {
         badges.push(`<span class="text-[11px] font-bold text-rose-600">Exceeds ${maxQuota}h quota!</span>`);
         if (gap === 0 && expectedStart !== null && !row.hmReset) {
-          badges.push(`<span class="inline-block px-1.5 py-0.5 bg-amber-100 text-amber-950 border border-amber-300 font-semibold rounded text-[10px]">&#9888; +${diff.toFixed(1)}h jump vs Prev ${expectedStart} (${lastDateText})</span>`);
+          badges.push(`<span class="inline-block px-1.5 py-0.5 bg-amber-100 text-amber-950 border border-amber-300 font-semibold rounded text-[10px]">&#9888; ${diff.toFixed(1)}h shift WH (Prev ${expectedStart} on ${lastDateText})</span>`);
         }
       } else if (!isNightOneShift) {
         const rem = Math.max(0, Math.round((maxQuota - diff - (bdInfo?.hours || 0)) * 100) / 100);
@@ -684,7 +692,7 @@ const InputHmModule = {
             </td>
             <td class="px-2 py-1.5">
               <input type="number" id="hm-start-${shiftName}-${idx}" step="0.1"
-                value="${row.hmStart !== '' ? row.hmStart : ''}" placeholder="0.0"
+                value="${escapeHtml(row.hmStart !== '' && row.hmStart !== undefined && row.hmStart !== null ? row.hmStart : '')}" placeholder="0.0"
                 oninput="InputHmModule.onRowChange('${shiftName}', ${idx}, 'hmStart', this.value)"
                 onkeydown="InputHmModule.handleRowKeydown(event, '${shiftName}', ${idx}, 'hmStart')"
                 onpaste="InputHmModule.handleGridPaste(event, '${shiftName}', ${idx}, 'hmStart')"
@@ -692,7 +700,7 @@ const InputHmModule = {
             </td>
             <td class="px-2 py-1.5">
               <input type="text" inputmode="decimal" id="hm-end-${shiftName}-${idx}"
-                value="${row.hmEnd !== '' ? row.hmEnd : ''}" placeholder="="
+                value="${escapeHtml(row.hmEnd !== '' && row.hmEnd !== undefined && row.hmEnd !== null ? row.hmEnd : '')}" placeholder="="
                 oninput="InputHmModule.onRowChange('${shiftName}', ${idx}, 'hmEnd', this.value)"
                 onkeydown="InputHmModule.handleRowKeydown(event, '${shiftName}', ${idx}, 'hmEnd')"
                 onpaste="InputHmModule.handleGridPaste(event, '${shiftName}', ${idx}, 'hmEnd')"
@@ -897,11 +905,12 @@ const InputHmModule = {
         const endRaw = String(row.hmEnd ?? '').trim();
         if (!uid || endRaw === '') continue;
 
-        if (seen[uid]) {
+        const uidKey = uid.toUpperCase();
+        if (seen[uidKey]) {
           showToast(`Duplicate Unit ${uid} detected in ${sh} Shift.`, 'error');
           return;
         }
-        seen[uid] = true;
+        seen[uidKey] = true;
 
         const start = parseFloat(row.hmStart);
         const end = parseFloat(endRaw);

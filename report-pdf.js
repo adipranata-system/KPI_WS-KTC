@@ -662,7 +662,7 @@ const ReportModule = {
             return `
               <tr class="border-b border-slate-200">
                 <td class="px-2.5 py-1.5 font-bold">#${i + 1}</td>
-                <td class="px-2.5 py-1.5 font-semibold text-slate-800">${p.component}</td>
+                <td class="px-2.5 py-1.5 font-semibold text-slate-800">${escapeHtml(p.component)}</td>
                 <td class="px-2.5 py-1.5 text-right font-bold text-rose-700">${p.totalHours.toFixed(2)} Jam</td>
                 <td class="px-2.5 py-1.5 text-right">${share.toFixed(1)}%</td>
                 <td class="px-2.5 py-1.5 text-right font-semibold">${cumPct.toFixed(1)}%</td>
@@ -702,8 +702,8 @@ const ReportModule = {
       ? `<tr><td colspan="14" class="px-3 py-3 text-center text-slate-400">Belum ada data pada periode evaluasi.</td></tr>`
       : byModel.map((m) => `
           <tr class="border-b border-slate-200">
-            <td class="px-2.5 py-1.5 font-bold text-slate-900">${m.model}</td>
-            <td class="px-2.5 py-1.5 text-slate-700 font-medium whitespace-nowrap">${m.shiftLabel || `${m.unitCount || 0} Unit`}</td>
+            <td class="px-2.5 py-1.5 font-bold text-slate-900">${escapeHtml(m.model)}</td>
+            <td class="px-2.5 py-1.5 text-slate-700 font-medium whitespace-nowrap">${escapeHtml(m.shiftLabel || `${m.unitCount || 0} Unit`)}</td>
             <td class="px-2.5 py-1.5 text-right">${m.wh.toFixed(1)}</td>
             <td class="px-2.5 py-1.5 text-right text-rose-700 font-semibold">${m.bdUnsched.toFixed(1)}</td>
             <td class="px-2.5 py-1.5 text-right font-semibold text-slate-800">${Number(m.freqUnsched) || 0}</td>
@@ -715,7 +715,7 @@ const ReportModule = {
             <td class="px-2.5 py-1.5 text-right font-bold ${m.ua >= target ? 'text-emerald-700' : 'text-rose-700'}">${m.ua.toFixed(2)}%</td>
             <td class="px-2.5 py-1.5 text-right">${m.mttr.toFixed(2)}j</td>
             <td class="px-2.5 py-1.5 text-right">${m.mtbr.toFixed(2)}j</td>
-            <td class="px-2.5 py-1.5 text-slate-700">${m.topComponent || '-'}</td>
+            <td class="px-2.5 py-1.5 text-slate-700">${escapeHtml(m.topComponent || '-')}</td>
           </tr>`).join('');
 
     if (tfootModel) {
@@ -734,7 +734,7 @@ const ReportModule = {
           <td class="px-2.5 py-1.5 text-right">${ov.ua.toFixed(2)}%</td>
           <td class="px-2.5 py-1.5 text-right">${ov.mttr.toFixed(2)}j</td>
           <td class="px-2.5 py-1.5 text-right">${ov.mtbr.toFixed(2)}j</td>
-          <td class="px-2.5 py-1.5 font-normal text-slate-200">${topGlobalComp}</td>
+          <td class="px-2.5 py-1.5 font-normal text-slate-200">${escapeHtml(topGlobalComp)}</td>
         </tr>`;
     }
 
@@ -762,8 +762,8 @@ const ReportModule = {
 
           return `
             <tr class="border-b border-slate-200">
-              <td class="px-2 py-1.5 font-bold text-slate-900">${d.date}</td>
-              <td class="px-2 py-1.5 text-slate-600">${d.dayName || '-'}</td>
+              <td class="px-2 py-1.5 font-bold text-slate-900">${escapeHtml(d.date)}</td>
+              <td class="px-2 py-1.5 text-slate-600">${escapeHtml(d.dayName || '-')}</td>
               <td class="px-2 py-1.5 text-right">${d.unitCount ?? '-'}</td>
               <td class="px-2 py-1.5 text-right">${d.calHrs !== undefined ? Number(d.calHrs).toFixed(1) : '-'}</td>
               <td class="px-2 py-1.5 text-right font-semibold">${d.wh !== undefined ? Number(d.wh).toFixed(1) : '-'}</td>
@@ -828,8 +828,8 @@ const ReportModule = {
           }
           return `
             <tr class="border-b border-slate-200 ${!isPass ? 'bg-rose-50/40' : ''}">
-              <td class="px-2.5 py-1.5 font-bold text-slate-900 whitespace-nowrap">${u.unitId}${tags.join('')}</td>
-              <td class="px-2.5 py-1.5">${u.model}</td>
+              <td class="px-2.5 py-1.5 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(u.unitId)}${tags.join('')}</td>
+              <td class="px-2.5 py-1.5">${escapeHtml(u.model)}</td>
               <td class="px-2.5 py-1.5 text-right">${u.wh.toFixed(1)}</td>
               <td class="px-2.5 py-1.5 text-right text-rose-700">${u.bdUnsched.toFixed(1)}</td>
               <td class="px-2.5 py-1.5 text-right font-semibold text-slate-800">${Number(u.freqUnsched) || 0}</td>
@@ -1117,7 +1117,15 @@ const ReportModule = {
       const contentW = pageW - margin * 2;
       const safeBottom = pageH - 13;
 
-      const sanitizePdfText = (str) => String(str || '').replace(/[\u2014\u2013]/g, '-');
+      const sanitizePdfText = (str) => String(str || '')
+        .replace(/[\u2014\u2013]/g, '-')
+        .replace(/[\u2018\u2019]/g, "'")
+        .replace(/[\u201C\u201D]/g, '"')
+        .replace(/\u2265/g, '>=')
+        .replace(/\u2264/g, '<=')
+        .replace(/\u2192/g, '->')
+        .replace(/\u2022/g, '*')
+        .replace(/[^\x09\x0A\x0D\x20-\xFF]/g, '');
       const ensureSpace = (neededMm) => {
         if (curY + neededMm > safeBottom) {
           doc.addPage();
@@ -1775,6 +1783,7 @@ const ReportModule = {
       doc.setFontSize(7.8);
       (this.analysisData.recommendations || []).forEach((rec, i) => {
         const wrapped = doc.splitTextToSize(sanitizePdfText(`${i + 1}. ${rec}`), contentW - 4);
+        ensureSpace(wrapped.length * 3.8 + 2);
         doc.text(wrapped, margin + 2, curY);
         curY += wrapped.length * 3.8 + 1;
       });
@@ -1784,6 +1793,7 @@ const ReportModule = {
         curY += 1.5;
         doc.setFont('helvetica', 'bold');
         const noteWrapped = doc.splitTextToSize(sanitizePdfText(`Catatan Lapangan Khusus: ${customNotes}`), contentW - 4);
+        ensureSpace(noteWrapped.length * 3.8 + 3);
         doc.text(noteWrapped, margin + 2, curY);
         doc.setFont('helvetica', 'normal');
         curY += noteWrapped.length * 3.8 + 2;

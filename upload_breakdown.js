@@ -393,24 +393,27 @@ const UploadExcelModule = {
 
   splitDailySegments(startYMD, timeIn, endYMD, timeOut, isReady) {
     const toMs = (ymd, hm) => {
+      const isoMs = new Date(`${ymd}T${hm || '00:00'}:00+07:00`).getTime();
+      if (!isNaN(isoMs)) return isoMs;
       const dp = ymd.split('-').map(Number);
-      const tp = hm.split(':').map(Number);
+      const tp = (hm || '00:00').split(':').map(Number);
       return new Date(dp[0], dp[1] - 1, dp[2], tp[0] || 0, tp[1] || 0, 0).getTime();
     };
     const overlap = (a1, a2, b1, b2) => Math.max(0, (Math.min(a2, b2) - Math.max(a1, b1)) / 3600000);
 
+    const safeEndYMD = !isReady && endYMD < startYMD ? startYMD : endYMD;
     const startMs = toMs(startYMD, timeIn);
     const effOut = isReady && timeOut ? timeOut : '05:00';
-    let endMs = toMs(endYMD, effOut);
-    // Koreksi segmen Night Shift yang berakhir dini hari (00:00 - 05:30 keesokan paginya) pada tanggal shift yang sama
-    if (!isReady || (startYMD === endYMD && endMs <= startMs && effOut <= '05:30')) {
+    let endMs = toMs(safeEndYMD, effOut);
+    // Koreksi segmen Night Shift yang berakhir dini hari (00:00 - 06:00 keesokan paginya) pada tanggal shift yang sama
+    if (!isReady || (startYMD === safeEndYMD && endMs <= startMs && effOut <= '06:00')) {
       endMs += 24 * 3600000;
     }
 
     if (isNaN(startMs) || isNaN(endMs) || endMs <= startMs) {
       return [{
         date: startYMD,
-        finishDate: isReady ? endYMD : '',
+        finishDate: isReady ? safeEndYMD : '',
         timeIn: timeIn,
         timeOut: isReady ? timeOut : '',
         pureHours: 0,
@@ -419,7 +422,7 @@ const UploadExcelModule = {
     }
 
     const sp = startYMD.split('-').map(Number);
-    const ep = endYMD.split('-').map(Number);
+    const ep = safeEndYMD.split('-').map(Number);
     let cur = new Date(Date.UTC(sp[0], sp[1] - 1, sp[2], 12, 0, 0));
     const end = new Date(Date.UTC(ep[0], ep[1] - 1, ep[2], 12, 0, 0));
 
@@ -707,8 +710,8 @@ const UploadExcelModule = {
       return `${String(val.getHours()).padStart(2, '0')}:${String(val.getMinutes()).padStart(2, '0')}`;
     }
     if (typeof val === 'number') {
-      const totalMinutes = Math.round((val % 1) * 24 * 60);
-      return `${String(Math.floor(totalMinutes / 60) % 24).padStart(2, '0')}:${String(totalMinutes % 60).padStart(2, '0')}`;
+      const totalMinutes = Math.min(23 * 60 + 59, Math.max(0, Math.round((val % 1) * 24 * 60)));
+      return `${String(Math.floor(totalMinutes / 60)).padStart(2, '0')}:${String(totalMinutes % 60).padStart(2, '0')}`;
     }
     const match = String(val).trim().match(/^(\d{1,2}):(\d{2})/);
     return match ? `${match[1].padStart(2, '0')}:${match[2]}` : '';

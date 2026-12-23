@@ -14,6 +14,7 @@ const PopulationModule = {
   rosterUnits: [],
   auditLogs: [],
   forceOverride: false,
+  _loadSeq: 0,
   lockState: {
     mode: 'GRACE_PERIOD',
     isLocked: false,
@@ -31,6 +32,17 @@ const PopulationModule = {
   toggleForceOverride() {
     if (!this.isSuperadmin()) return;
     this.forceOverride = !this.forceOverride;
+    if (!this.forceOverride) {
+      // Kembalikan editan in-memory yang belum disimpan saat override dimatikan
+      this.rosterUnits.forEach((u) => {
+        u.status = u._origStatus;
+        u.pendingOffHire = Boolean(u._origPending);
+        u.replacedUnitId = u._origReplaced || '';
+        u.reason = u._origReason || '';
+        u.effectiveDate = u._origEffectiveDate || '';
+        u.shiftPattern = u._origShiftPattern || '2_SHIFT';
+      });
+    }
     this.renderLockBanner();
     this.renderTable();
     showToast(
@@ -62,10 +74,12 @@ const PopulationModule = {
       statusBox.className = 'text-xs text-blue-600 font-medium';
     }
 
+    const reqSeq = ++this._loadSeq;
     const res = await callBackendApi('GET_MASTER_DATA', {
       site: AuthModule.currentSite,
       month: targetMonth
     });
+    if (reqSeq !== this._loadSeq) return;
 
     if (res.status === 'success') {
       this.applyRosterPayload(res, targetMonth);
@@ -378,26 +392,27 @@ const PopulationModule = {
 
         // Governance & Mutation Notes Column
         let govHtml = '';
+        const safeUnitJs = escapeJsAttr(u.unitId);
         if (isOverrideActive && u.status !== u._origStatus) {
           govHtml += `<div class="space-y-1">
-            <span class="inline-block px-2 py-0.5 text-[10px] font-extrabold bg-rose-600 text-white rounded">FORCE OVERRIDE (${u._origStatus} &rarr; ${u.status})</span>
+            <span class="inline-block px-2 py-0.5 text-[10px] font-extrabold bg-rose-600 text-white rounded">FORCE OVERRIDE (${escapeHtml(u._origStatus)} &rarr; ${escapeHtml(u.status)})</span>
             <input type="text" value="${escapeHtml(u.reason || '')}"
-              oninput="PopulationModule.onOverrideReasonChange('${u.unitId}', this.value)"
+              oninput="PopulationModule.onOverrideReasonChange('${safeUnitJs}', this.value)"
               placeholder="Technical reason required for override..."
               class="w-full px-2 py-1 text-[11px] border border-rose-300 rounded bg-white focus:outline-none focus:border-rose-600" />
           </div>`;
         } else if (u.pendingOffHire) {
           govHtml += `<div class="inline-flex flex-wrap items-center gap-1.5">
             <span class="px-2 py-0.5 text-[10px] font-extrabold bg-amber-500 text-slate-950 rounded">PENDING OFF-HIRE (Eff. 1st Next Month)</span>
-            ${!isFrozen ? `<button type="button" onclick="PopulationModule.cancelPendingOffHire('${u.unitId}')" class="text-[11px] font-bold text-rose-600 hover:underline">Cancel</button>` : ''}
+            ${!isFrozen ? `<button type="button" onclick="PopulationModule.cancelPendingOffHire('${safeUnitJs}')" class="text-[11px] font-bold text-rose-600 hover:underline">Cancel</button>` : ''}
           </div>`;
         } else if (isOnHired && !isFrozen) {
-          govHtml += `<button type="button" onclick="PopulationModule.openActionModal('${u.unitId}', 'PENDING_OH')"
+          govHtml += `<button type="button" onclick="PopulationModule.openActionModal('${safeUnitJs}', 'PENDING_OH')"
             class="px-2.5 py-1 text-[11px] font-semibold bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 rounded-lg transition">
             Schedule Pending Off-Hire
           </button>`;
         } else if (isOffHired && isMidMonthLocked) {
-          govHtml += `<button type="button" onclick="PopulationModule.openActionModal('${u.unitId}', 'PULL_IN_OH')"
+          govHtml += `<button type="button" onclick="PopulationModule.openActionModal('${safeUnitJs}', 'PULL_IN_OH')"
             class="px-2.5 py-1 text-[11px] font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg shadow-xs transition">
             &#9889; Pull-In Unit (OH &rarr; W/SW)
           </button>`;
@@ -410,15 +425,15 @@ const PopulationModule = {
         }
 
         if (u.effectiveDate) {
-          govHtml += `<span class="inline-block px-2 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 rounded mt-1 mr-1">Effective: ${u.effectiveDate}</span>`;
+          govHtml += `<span class="inline-block px-2 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 rounded mt-1 mr-1">Effective: ${escapeHtml(u.effectiveDate)}</span>`;
         }
         if (u.pullInType === 'ADDITIONAL_FLEET' || (!u.replacedUnitId && u.effectiveDate && isOnHired)) {
           govHtml += `<span class="inline-block px-2 py-0.5 text-[10px] font-bold bg-teal-100 text-teal-800 border border-teal-200 rounded mt-1">Additional Fleet Expansion</span>`;
         } else if (u.replacedUnitId) {
-          govHtml += `<div class="text-[11px] font-bold text-indigo-700 mt-1">Replaces Unit: ${u.replacedUnitId}</div>`;
+          govHtml += `<div class="text-[11px] font-bold text-indigo-700 mt-1">Replaces Unit: ${escapeHtml(u.replacedUnitId)}</div>`;
         }
         if (u.reason && !(isOverrideActive && u.status !== u._origStatus)) {
-          govHtml += `<div class="text-[11px] text-slate-600 mt-0.5 max-w-md">${u.reason}</div>`;
+          govHtml += `<div class="text-[11px] text-slate-600 mt-0.5 max-w-md">${escapeHtml(u.reason)}</div>`;
         }
 
         return `
@@ -551,7 +566,7 @@ const PopulationModule = {
       if (replacedSelect) {
         const onHiredUnits = this.rosterUnits.filter((u) => ['W', 'SW'].includes(u.status) && u.unitId !== unitId);
         replacedSelect.innerHTML = ['<option value="">-- Select Broken On-Hired Unit Being Replaced --</option>']
-          .concat(onHiredUnits.map((u) => `<option value="${u.unitId}">${u.unitId} (${u.model} - ${u.status})</option>`))
+          .concat(onHiredUnits.map((u) => `<option value="${escapeHtml(u.unitId)}">${escapeHtml(u.unitId)} (${escapeHtml(u.model)} - ${escapeHtml(u.status)})</option>`))
           .join('');
       }
     }
@@ -617,7 +632,7 @@ const PopulationModule = {
     if (badge) badge.textContent = `${logs.length} Logs`;
 
     if (logs.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-5 text-center text-xs text-slate-400">No roster mutations recorded for period ${this.selectedMonth}.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-5 text-center text-xs text-slate-400">No roster mutations recorded for period ${escapeHtml(this.selectedMonth)}.</td></tr>`;
       return;
     }
 

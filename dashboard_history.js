@@ -14,6 +14,7 @@ const DashboardModule = {
   paretoChartInstance: null,
   latestData: null,
   sortState: { field: 'unitId', asc: true },
+  _loadSeq: 0,
 
   init() {
     const startInput = document.getElementById('dash-start-date');
@@ -98,12 +99,14 @@ const DashboardModule = {
       statusBox.className = 'text-xs text-blue-600 font-medium';
     }
 
+    const reqSeq = ++this._loadSeq;
     const res = await callBackendApi('GET_DASHBOARD_KPI', {
       site: AuthModule.currentSite,
       startDate: startDate,
       endDate: endDate,
       model: model
     });
+    if (reqSeq !== this._loadSeq) return;
 
     if (res.status === 'success') {
       this.latestData = res;
@@ -763,7 +766,7 @@ const HistoryModule = {
     }
 
     if (matches.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="9" class="px-3 py-5 text-center text-slate-400">No detailed breakdown log rows recorded for ${dateYMD}${unitId ? ' (' + unitId + ')' : ''}.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="9" class="px-3 py-5 text-center text-slate-400">No detailed breakdown log rows recorded for ${escapeHtml(dateYMD)}${unitId ? ' (' + escapeHtml(unitId) + ')' : ''}.</td></tr>`;
       if (totalEl) totalEl.textContent = 'Total Logged Pure BD: 0.00 Hrs';
     } else {
       let totPure = 0;
@@ -878,17 +881,18 @@ const HistoryModule = {
         .map((r) => {
           const mttrVal = Number(r.mttr) || 0;
           const mtbrVal = r.mtbr !== undefined ? Number(r.mtbr) : Number(r.wh) || 0;
+          const safeDateJs = escapeJsAttr(r.date);
           const unschCell = r.bdUnsched > 0
-            ? `<button type="button" onclick="HistoryModule.openBdModal('${r.date}', '', 'UNSCHEDULED')" title="Click to inspect Unscheduled BD details" class="text-rose-600 font-bold underline decoration-dotted hover:text-rose-800 cursor-pointer">${r.bdUnsched.toFixed(1)}</button>`
+            ? `<button type="button" onclick="HistoryModule.openBdModal('${safeDateJs}', '', 'UNSCHEDULED')" title="Click to inspect Unscheduled BD details" class="text-rose-600 font-bold underline decoration-dotted hover:text-rose-800 cursor-pointer">${r.bdUnsched.toFixed(1)}</button>`
             : `<span class="text-rose-600">${r.bdUnsched.toFixed(1)}</span>`;
           const schCell = r.bdSched > 0
-            ? `<button type="button" onclick="HistoryModule.openBdModal('${r.date}', '', 'SCHEDULED')" title="Click to inspect Scheduled BD details" class="text-amber-600 font-bold underline decoration-dotted hover:text-amber-800 cursor-pointer">${r.bdSched.toFixed(1)}</button>`
+            ? `<button type="button" onclick="HistoryModule.openBdModal('${safeDateJs}', '', 'SCHEDULED')" title="Click to inspect Scheduled BD details" class="text-amber-600 font-bold underline decoration-dotted hover:text-amber-800 cursor-pointer">${r.bdSched.toFixed(1)}</button>`
             : `<span class="text-amber-600">${r.bdSched.toFixed(1)}</span>`;
 
           return `
             <tr class="border-b border-slate-100 text-xs hover:bg-slate-50">
-              <td class="px-3 py-2 font-bold text-slate-800 whitespace-nowrap">${r.date}</td>
-              <td class="px-3 py-2 text-slate-600">${r.dayName}</td>
+              <td class="px-3 py-2 font-bold text-slate-800 whitespace-nowrap">${escapeHtml(r.date)}</td>
+              <td class="px-3 py-2 text-slate-600">${escapeHtml(r.dayName)}</td>
               <td class="px-3 py-2 text-right">${r.unitCount}</td>
               <td class="px-3 py-2 text-right">${r.calHrs.toFixed(1)}</td>
               <td class="px-3 py-2 text-right font-semibold">${r.wh.toFixed(1)}</td>
@@ -942,7 +946,11 @@ const HistoryModule = {
           <th onclick="HistoryModule.sortBy('mtbr')" class="px-3 py-2.5 text-right cursor-pointer hover:text-blue-600">MTBR ${this.getSortIndicator('mtbr')}</th>
         </tr>`;
 
-      if (countBadge) countBadge.textContent = `${rows.length} Unit-Days`;
+      if (countBadge) {
+        countBadge.textContent = rows.length > 500
+          ? `Showing 500 of ${rows.length} Unit-Days`
+          : `${rows.length} Unit-Days`;
+      }
 
       if (rows.length === 0) {
         tbody.innerHTML = `<tr><td colspan="15" class="px-4 py-6 text-center text-sm text-slate-400">No unit history records match the filter.</td></tr>`;
@@ -950,23 +958,25 @@ const HistoryModule = {
         return;
       }
 
-      tbody.innerHTML = rows
+      const renderedRows = rows
         .slice(0, 500)
         .map((r) => {
           const mttrVal = Number(r.mttr) || 0;
           const mtbrVal = r.mtbr !== undefined ? Number(r.mtbr) : Number(r.wh) || 0;
+          const safeDateJs = escapeJsAttr(r.date);
+          const safeUnitJs = escapeJsAttr(r.unitId);
           const unschCell = r.bdUnsched > 0
-            ? `<button type="button" onclick="HistoryModule.openBdModal('${r.date}', '${r.unitId}', 'UNSCHEDULED')" title="Click to inspect Unscheduled BD details" class="text-rose-600 font-bold underline decoration-dotted hover:text-rose-800 cursor-pointer">${r.bdUnsched.toFixed(1)}</button>`
+            ? `<button type="button" onclick="HistoryModule.openBdModal('${safeDateJs}', '${safeUnitJs}', 'UNSCHEDULED')" title="Click to inspect Unscheduled BD details" class="text-rose-600 font-bold underline decoration-dotted hover:text-rose-800 cursor-pointer">${r.bdUnsched.toFixed(1)}</button>`
             : `<span class="text-rose-600">${r.bdUnsched.toFixed(1)}</span>`;
           const schCell = r.bdSched > 0
-            ? `<button type="button" onclick="HistoryModule.openBdModal('${r.date}', '${r.unitId}', 'SCHEDULED')" title="Click to inspect Scheduled BD details" class="text-amber-600 font-bold underline decoration-dotted hover:text-amber-800 cursor-pointer">${r.bdSched.toFixed(1)}</button>`
+            ? `<button type="button" onclick="HistoryModule.openBdModal('${safeDateJs}', '${safeUnitJs}', 'SCHEDULED')" title="Click to inspect Scheduled BD details" class="text-amber-600 font-bold underline decoration-dotted hover:text-amber-800 cursor-pointer">${r.bdSched.toFixed(1)}</button>`
             : `<span class="text-amber-600">${r.bdSched.toFixed(1)}</span>`;
 
           return `
             <tr class="border-b border-slate-100 text-xs hover:bg-slate-50">
-              <td class="px-3 py-2 font-medium text-slate-700 whitespace-nowrap">${r.date}</td>
-              <td class="px-3 py-2 font-bold text-slate-900">${r.unitId}</td>
-              <td class="px-3 py-2 text-slate-600">${r.model}</td>
+              <td class="px-3 py-2 font-medium text-slate-700 whitespace-nowrap">${escapeHtml(r.date)}</td>
+              <td class="px-3 py-2 font-bold text-slate-900">${escapeHtml(r.unitId)}</td>
+              <td class="px-3 py-2 text-slate-600">${escapeHtml(r.model)}</td>
               <td class="px-3 py-2 text-right">${r.calHrs.toFixed(1)}</td>
               <td class="px-3 py-2 text-right font-semibold">${r.wh.toFixed(1)}</td>
               <td class="px-3 py-2 text-right">${unschCell}</td>
@@ -982,6 +992,10 @@ const HistoryModule = {
             </tr>`;
         })
         .join('');
+      const truncNotice = rows.length > 500
+        ? `<tr class="bg-amber-50 text-amber-800 text-[11px] font-semibold"><td colspan="15" class="px-3 py-2 text-center">Showing first 500 of ${rows.length} Unit-Days. Use Unit/Date filter or Export CSV for complete rows.</td></tr>`
+        : '';
+      tbody.innerHTML = renderedRows + truncNotice;
 
       tfoot.innerHTML = `
         <tr>

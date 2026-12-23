@@ -49,6 +49,20 @@ function escapeHtml(val) {
 }
 
 /**
+ * Helper aman menyisipkan string ke dalam argumen string literal inline JS handler
+ */
+function escapeJsAttr(val) {
+  if (val === null || val === undefined) return '';
+  return escapeHtml(
+    String(val)
+      .replace(/\\/g, '\\\\')
+      .replace(/'/g, "\\'")
+      .replace(/\r/g, '\\r')
+      .replace(/\n/g, '\\n')
+  );
+}
+
+/**
  * Helper mendapatkan bulan berjalan standar WIB (YYYY-MM)
  */
 function getCurrentWibYM() {
@@ -172,10 +186,14 @@ async function callBackendApi(action, payload = {}, customAuth = null) {
     username: session.username
   } : {});
 
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timeoutId = controller ? setTimeout(() => controller.abort(), 35000) : null;
+
   try {
     const response = await fetch(APP_CONFIG.API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      signal: controller ? controller.signal : undefined,
       body: JSON.stringify({
         action: action,
         auth: auth,
@@ -199,10 +217,15 @@ async function callBackendApi(action, payload = {}, customAuth = null) {
     return result;
   } catch (error) {
     console.error('Enterprise Server Request Failed:', error);
+    const errMsg = error && error.name === 'AbortError'
+      ? 'Request timed out (35s). Please check your connection and try again.'
+      : error.message;
     return {
       status: 'error',
-      message: 'Unable to connect to Central Fleet Database: ' + error.message
+      message: 'Unable to connect to Central Fleet Database: ' + errMsg
     };
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
   }
 }
 
@@ -370,18 +393,19 @@ const AuthModule = {
     }
 
     const session = getUserSession();
-    if (session && session.username) {
+    if (session && session.username && session.token) {
       this.onLoginSuccess(session);
     } else {
+      clearUserSession();
       this.showLoginView();
     }
   },
 
   async login(username, password) {
     const cleanUser = String(username || '').trim();
-    const cleanPass = String(password || '').trim();
+    const cleanPass = String(password || '');
 
-    if (!cleanUser || !cleanPass) {
+    if (!cleanUser || !cleanPass.trim()) {
       return { status: 'error', message: 'Username and password are required.' };
     }
 
@@ -432,6 +456,7 @@ const AuthModule = {
 
     this.applyRolePermissions(session.role);
     await this.loadMasterData(this.currentSite);
+    if (!getUserSession()) return;
     this.applyRolePermissions(session.role);
     switchAppTab('tab-dashboard');
   },
