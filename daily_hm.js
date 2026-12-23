@@ -662,7 +662,7 @@ const InputHmModule = {
       tbody.innerHTML = `
         <tr>
           <td colspan="7" class="px-4 py-8 text-center text-xs text-slate-400">
-            No units populated yet. Click <strong>"Fill Units (W)"</strong> above or <strong>"Auto-Fill Active Units (Alt+W)"</strong> to start input.
+            No units populated yet. Click <strong>"Fill Units (W)"</strong> above or <strong>"Auto-Fill Active Units Day &amp; Night (Alt+W)"</strong> to start input.
           </td>
         </tr>`;
       return;
@@ -692,7 +692,7 @@ const InputHmModule = {
               <div class="text-[10px] text-slate-400 truncate mt-0.5">${escapeHtml(row.model || '-')}</div>
             </td>
             <td class="px-2 py-1.5">
-              <input type="number" id="hm-start-${shiftName}-${idx}" step="0.1"
+              <input type="text" inputmode="decimal" id="hm-start-${shiftName}-${idx}"
                 value="${escapeHtml(row.hmStart !== '' && row.hmStart !== undefined && row.hmStart !== null ? row.hmStart : '')}" placeholder="0.0"
                 oninput="InputHmModule.onRowChange('${shiftName}', ${idx}, 'hmStart', this.value)"
                 onkeydown="InputHmModule.handleRowKeydown(event, '${shiftName}', ${idx}, 'hmStart')"
@@ -752,7 +752,7 @@ const InputHmModule = {
       const hasRows = this.operations.DAY.length > 0 || this.operations.NIGHT.length > 0;
       statusEl.textContent = hasRows
         ? `Editing ${this.selectedDate} (${this.dayName}). Blank End HM rows are skipped. Press Ctrl+S to save.`
-        : `Date ${this.selectedDate} (${this.dayName}) is empty. Click "Fill Units (W)" or "Auto-Fill Active Units (Alt+W)" to populate fleet.`;
+        : `Date ${this.selectedDate} (${this.dayName}) is empty. Click "Fill Units (W)" or "Auto-Fill Active Units Day & Night (Alt+W)" to populate fleet.`;
     }
   },
 

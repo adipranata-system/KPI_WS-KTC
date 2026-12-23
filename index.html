@@ -42,6 +42,9 @@
     }
 
     /* Dark Mode Global Surface & Control Overrides (excludes #pdf-printable-sheet) */
+    html.dark {
+      color-scheme: dark;
+    }
     html.dark body {
       background-color: #0f172a;
       color: #e2e8f0;
@@ -82,6 +85,7 @@
     html.dark tr:not(#pdf-printable-sheet *):hover {
       background-color: rgba(51, 65, 85, 0.45) !important;
     }
+    html.dark .bg-amber-50\/70:not(#pdf-printable-sheet *),
     html.dark .bg-amber-50:not(#pdf-printable-sheet *),
     html.dark .bg-amber-50\/90:not(#pdf-printable-sheet *),
     html.dark .bg-amber-50\/80:not(#pdf-printable-sheet *),
@@ -103,14 +107,29 @@
     html.dark .bg-blue-100:not(#pdf-printable-sheet *) {
       background-color: rgba(30, 58, 138, 0.35) !important;
     }
+    html.dark .bg-rose-50\/70:not(#pdf-printable-sheet *),
     html.dark .bg-rose-50:not(#pdf-printable-sheet *),
     html.dark .bg-rose-100:not(#pdf-printable-sheet *) {
       background-color: rgba(136, 19, 55, 0.35) !important;
     }
+    html.dark .bg-emerald-50\/70:not(#pdf-printable-sheet *),
     html.dark .bg-emerald-50:not(#pdf-printable-sheet *),
     html.dark .bg-emerald-50\/40:not(#pdf-printable-sheet *),
     html.dark .bg-emerald-100:not(#pdf-printable-sheet *) {
       background-color: rgba(6, 78, 59, 0.35) !important;
+    }
+    html.dark .bg-sky-50:not(#pdf-printable-sheet *),
+    html.dark .bg-sky-50\/70:not(#pdf-printable-sheet *) {
+      background-color: rgba(12, 74, 110, 0.35) !important;
+    }
+    html.dark .text-sky-800:not(#pdf-printable-sheet *),
+    html.dark .text-sky-700:not(#pdf-printable-sheet *) {
+      color: #7dd3fc !important;
+    }
+    html.dark button:disabled:not(#pdf-printable-sheet *) {
+      background-color: #334155 !important;
+      color: #94a3b8 !important;
+      border-color: #475569 !important;
     }
     html.dark .bg-teal-100:not(#pdf-printable-sheet *) {
       background-color: rgba(19, 78, 74, 0.4) !important;
@@ -169,8 +188,8 @@
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased">
 
-  <!-- Toast Notification Container -->
-  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+  <!-- Toast Notification Container (below sticky navbar) -->
+  <div id="toast-container" class="fixed top-16 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
 
   <!-- ========================================================= -->
   <!-- 1. LOGIN SCREEN                                           -->
@@ -330,7 +349,7 @@
         <div class="max-w-[1600px] mx-auto px-4 flex items-center overflow-x-auto gap-1">
           <!-- Monitoring Group (All Roles) -->
           <button type="button" data-tab="tab-dashboard" onclick="switchAppTab('tab-dashboard')"
-            class="nav-tab-btn inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold border-b-2 border-blue-500 text-white whitespace-nowrap">
+            class="nav-tab-btn inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold border-b-2 border-blue-500 text-white whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
             </svg>
@@ -616,7 +635,7 @@
           <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 class="text-sm font-bold text-slate-800">Detailed KPI by Unit</h3>
-              <p class="text-[11px] text-slate-400">Click column headers (PA, MA, UA, WH, BD Unsch, Freq) to sort</p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Click column headers (Unit ID, Model, PA, MA, UA, WH, BD Unsch, Freq) to sort</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <select id="dash-unit-target-filter" onchange="DashboardModule.renderUnitTable()"
@@ -852,10 +871,10 @@
                 </svg>
               </div>
               <div id="excel-drop-title" class="text-xs font-bold text-slate-800">
-                Click to browse or drag &amp; drop Daily Report Machine (.xlsx / .xls) here
+                Click to browse or drag &amp; drop Daily Machine Report (.xlsx / .xls) here
               </div>
               <div id="excel-file-meta" class="text-[11px] text-slate-500">
-                Supports multi-sheet Excel workbooks &bull; Automatically detects "Daily Report Machine" tab
+                Supports multi-sheet Excel workbooks &bull; Automatically detects "Daily Report Machine" worksheet tab
               </div>
             </div>
           </div>
@@ -926,7 +945,7 @@
           <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
             <span id="upload-status-msg" class="text-sm text-slate-500">Select or drop a Daily Machine Report file to begin.</span>
             <button type="button" id="btn-submit-excel" disabled onclick="UploadExcelModule.submitToServer()"
-              class="px-5 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg shadow transition">
+              class="px-5 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:text-slate-600 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg shadow transition">
               Upload to Database
             </button>
           </div>
@@ -944,7 +963,7 @@
             </div>
             <input type="text" id="excel-preview-search" oninput="UploadExcelModule.renderPreviewTable()"
               placeholder="Search Unit ID / Component / Problem..."
-              class="px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500" />
+              class="w-full sm:w-64 px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500" />
           </div>
           <div class="overflow-x-auto max-h-96">
             <table class="w-full text-left border-collapse">
@@ -956,15 +975,15 @@
                   <th class="px-3 py-2">Status</th>
                   <th class="px-3 py-2">Time IN</th>
                   <th class="px-3 py-2">Time OUT</th>
-                  <th class="px-3 py-2 text-right">Pure BD</th>
-                  <th class="px-3 py-2">Component</th>
+                  <th class="px-3 pr-4 py-2 text-right whitespace-nowrap">Pure BD</th>
+                  <th class="pl-4 pr-3 py-2">Component</th>
                   <th class="px-3 py-2">Problem</th>
                 </tr>
               </thead>
               <tbody id="tbody-excel-preview">
                 <tr>
                   <td colspan="9" class="px-4 py-6 text-center text-sm text-slate-400">
-                    No report file processed yet. Select or drop an .xlsx file above to preview daily segments.
+                    No report file processed yet. Select or drop an .xlsx / .xls file above to preview daily segments.
                   </td>
                 </tr>
               </tbody>
@@ -1035,12 +1054,13 @@
           </div>
 
           <!-- Desktop Keyboard Shortcuts Cheat-Sheet -->
-          <div class="pt-2.5 border-t border-slate-100 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-slate-600 bg-slate-50 px-3 py-2 rounded-lg">
+          <div class="pt-2.5 border-t border-slate-100 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-slate-600 bg-slate-50 px-3 py-2 rounded-lg">
             <span class="font-bold text-slate-800 uppercase text-[10px]">Keyboard Shortcuts:</span>
-            <span><kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded font-mono text-[10px] font-bold">Enter</kbd> / <kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded font-mono text-[10px] font-bold">&uarr;&darr;</kbd> Navigate Rows</span>
-            <span><kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded font-mono text-[10px] font-bold">=</kbd> in End HM = Auto Full Shift (10h/9h)</span>
-            <span><kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded font-mono text-[10px] font-bold">Ctrl+V</kbd> Paste from Excel</span>
-            <span><kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded font-mono text-[10px] font-bold">Alt+D</kbd> / <kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded font-mono text-[10px] font-bold">Alt+N</kbd> Focus Shift</span>
+            <span><kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded font-mono text-[10px] font-bold">Enter</kbd> / <kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded font-mono text-[10px] font-bold">&uarr;&darr;</kbd> Navigate</span>
+            <span><kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded font-mono text-[10px] font-bold">=</kbd> Auto Full Shift</span>
+            <span><kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded font-mono text-[10px] font-bold">Ctrl+V</kbd> Paste Excel</span>
+            <span><kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded font-mono text-[10px] font-bold">Alt+W</kbd> Auto-Fill All</span>
+            <span><kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded font-mono text-[10px] font-bold">Alt+D</kbd> / <kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded font-mono text-[10px] font-bold">Alt+N</kbd> Focus</span>
             <span><kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded font-mono text-[10px] font-bold">Ctrl+S</kbd> Save</span>
           </div>
         </div>
@@ -1069,7 +1089,7 @@
                     class="w-16 px-2 py-1 text-xs font-bold border border-slate-300 rounded bg-white text-right" />
                 </div>
                 <button type="button" onclick="InputHmModule.quickFillActiveUnits('DAY')"
-                  class="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold rounded-lg transition">
+                  class="px-2.5 py-1 bg-amber-700 hover:bg-amber-800 text-white text-[11px] font-bold rounded-lg transition">
                   &#9889; Fill Units (W)
                 </button>
                 <button type="button" onclick="InputHmModule.addUnitRow('DAY', true)"
@@ -1149,18 +1169,18 @@
         </div>
 
         <!-- Sticky Footer Bar: Live Summary & Save Action -->
-        <div class="sticky bottom-3 z-20 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex flex-wrap items-center justify-between gap-4">
-          <div class="space-y-0.5">
-            <div id="op-live-summary" class="text-xs font-bold text-slate-100">
+        <div class="sticky bottom-3 z-20 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-xl border border-slate-700 flex flex-wrap md:flex-nowrap items-center justify-between gap-3">
+          <div class="space-y-0.5 min-w-0">
+            <div id="op-live-summary" class="text-[11px] font-bold text-slate-100 truncate">
               On-Hired Population: 0 Units | Day WH: 0.0h | Night WH: 0.0h | Total WH: 0.0h | Est. Fleet Rain: 0.0h
             </div>
-            <div id="op-status-msg" class="text-[11px] text-slate-400">
+            <div id="op-status-msg" class="text-[10.5px] text-slate-400 truncate">
               Rows with blank End HM are automatically skipped (counted as Standby / BD). Press Ctrl+S anytime to save.
             </div>
           </div>
 
           <button type="button" id="btn-save-op" onclick="InputHmModule.saveAll()"
-            class="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold rounded-lg shadow-lg transition whitespace-nowrap">
+            class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold rounded-lg shadow-lg transition whitespace-nowrap shrink-0">
             Save Daily Operational Data (Ctrl+S)
           </button>
         </div>
@@ -1281,7 +1301,7 @@
 
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" id="btn-copy-prev-roster" onclick="PopulationModule.copyPreviousRoster()"
-                class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg shadow-sm transition">
+                class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:text-slate-600 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg shadow-sm transition">
                 Copy / Finalize from Previous Month
               </button>
             </div>
@@ -1343,7 +1363,7 @@
               <h3 class="text-sm font-bold text-slate-800">Monthly Fleet Roster &amp; Population</h3>
               <span id="pop-total-badge" class="px-2.5 py-0.5 text-xs font-semibold bg-blue-100 text-blue-700 rounded-full">0 On-Hired</span>
               <button type="button" id="btn-pull-master" onclick="PopulationModule.pullFromMaster()"
-                class="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-lg transition">
+                class="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 border border-slate-700 dark:border-slate-500 text-white text-xs font-semibold rounded-lg transition">
                 Sync Roster
               </button>
               <button type="button" id="btn-pop-export-csv" onclick="PopulationModule.exportCsv()"
@@ -1367,9 +1387,9 @@
               </select>
               <input type="text" id="pop-search-input" oninput="PopulationModule.renderTable()"
                 placeholder="Search Unit ID / Model / Brand..."
-                class="px-3 py-1.5 text-xs border border-slate-300 rounded-lg" />
+                class="w-full sm:w-60 px-3 py-1.5 text-xs border border-slate-300 rounded-lg" />
               <button type="button" id="btn-save-bulk-status" onclick="PopulationModule.saveBulkStatus()"
-                class="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg shadow transition">
+                class="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:text-slate-600 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg shadow transition">
                 Save Roster Changes
               </button>
             </div>
@@ -1378,14 +1398,14 @@
             <table class="w-full text-left border-collapse">
               <thead class="sticky top-0 bg-slate-50 shadow-sm z-10">
                 <tr class="border-b border-slate-200 text-[11px] uppercase text-slate-500">
-                  <th class="px-4 py-2.5">Unit ID</th>
-                  <th class="px-4 py-2.5">Category</th>
-                  <th class="px-4 py-2.5">Equipment</th>
-                  <th class="px-4 py-2.5">Brand</th>
-                  <th class="px-4 py-2.5">Model</th>
-                  <th class="px-4 py-2.5">Roster Status</th>
-                  <th class="px-4 py-2.5">Shift Pattern</th>
-                  <th class="px-4 py-2.5">Mid-Month Governance / Notes</th>
+                  <th class="px-2.5 py-2.5 whitespace-nowrap">Unit ID</th>
+                  <th class="px-2.5 py-2.5 whitespace-nowrap">Category</th>
+                  <th class="px-2.5 py-2.5 whitespace-nowrap">Equipment</th>
+                  <th class="px-2.5 py-2.5 whitespace-nowrap">Brand</th>
+                  <th class="px-2.5 py-2.5 whitespace-nowrap">Model</th>
+                  <th class="px-2.5 py-2.5 whitespace-nowrap">Roster Status</th>
+                  <th class="px-2.5 py-2.5 whitespace-nowrap">Shift Pattern</th>
+                  <th class="px-2.5 py-2.5">Mid-Month Governance / Notes</th>
                 </tr>
               </thead>
               <tbody id="tbody-population-list"></tbody>

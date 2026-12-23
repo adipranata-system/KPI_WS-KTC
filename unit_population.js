@@ -438,26 +438,26 @@ const PopulationModule = {
 
         return `
           <tr class="border-b border-slate-100 text-xs ${rowCls}">
-            <td class="px-4 py-2 font-bold ${isScrap ? 'line-through' : 'text-slate-900'}">${escapeHtml(u.unitId)}</td>
-            <td class="px-4 py-2">${escapeHtml(u.category || '-')}</td>
-            <td class="px-4 py-2">${escapeHtml(u.equipment || '-')}</td>
-            <td class="px-4 py-2">${escapeHtml(u.brand || '-')}</td>
-            <td class="px-4 py-2 font-medium">${escapeHtml(u.model)}</td>
-            <td class="px-4 py-2">
+            <td class="px-2.5 py-2 font-bold whitespace-nowrap ${isScrap ? 'line-through' : 'text-slate-900'}">${escapeHtml(u.unitId)}</td>
+            <td class="px-2.5 py-2 whitespace-nowrap">${escapeHtml(u.category || '-')}</td>
+            <td class="px-2.5 py-2 whitespace-nowrap">${escapeHtml(u.equipment || '-')}</td>
+            <td class="px-2.5 py-2 whitespace-nowrap">${escapeHtml(u.brand || '-')}</td>
+            <td class="px-2.5 py-2 font-medium whitespace-nowrap">${escapeHtml(u.model)}</td>
+            <td class="px-2.5 py-2 whitespace-nowrap">
               <select ${disableSelect ? 'disabled' : ''}
-                onchange="PopulationModule.onInlineStatusChange('${u.unitId}', this.value)"
-                class="px-2.5 py-1 text-xs font-semibold rounded border focus:outline-none disabled:opacity-75 ${selectStyle}">
+                onchange="PopulationModule.onInlineStatusChange('${safeUnitJs}', this.value)"
+                class="min-w-[140px] px-2 py-1 text-xs font-semibold rounded border focus:outline-none disabled:opacity-75 ${selectStyle}">
                 ${opts}
               </select>
             </td>
-            <td class="px-4 py-2">
+            <td class="px-2.5 py-2 whitespace-nowrap">
               <select ${disableShiftSelect ? 'disabled' : ''}
-                onchange="PopulationModule.onInlineShiftPatternChange('${u.unitId}', this.value)"
-                class="px-2.5 py-1 text-xs font-semibold rounded border focus:outline-none disabled:opacity-75 ${shiftSelectStyle}">
+                onchange="PopulationModule.onInlineShiftPatternChange('${safeUnitJs}', this.value)"
+                class="min-w-[130px] px-2 py-1 text-xs font-semibold rounded border focus:outline-none disabled:opacity-75 ${shiftSelectStyle}">
                 ${shiftOpts}
               </select>
             </td>
-            <td class="px-4 py-2">${govHtml}</td>
+            <td class="px-2.5 py-2">${govHtml}</td>
           </tr>`;
       })
       .join('');
