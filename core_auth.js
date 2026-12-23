@@ -9,7 +9,7 @@
 const APP_CONFIG = {
   APP_NAME: 'MACHINE PERFORMANCE SYSTEM',
   COMPANY_NAME: 'PT. KTC COAL MINING & ENERGY',
-  API_URL: 'https://script.google.com/macros/s/AKfycbwx0hDu5L7zKA_nMIz4eb0h9Z2mDGHYNoZD2tq_YYg16tET8ZbtPQAVW52fvcS0ehzopQ/exec',
+  API_URL: 'https://kpi-workshop.adie-p-bjm.workers.dev/',
   KPI_TARGET: 85,
   MTTR_TARGET: 4.0,
   MTBR_TARGET: 40.0,
