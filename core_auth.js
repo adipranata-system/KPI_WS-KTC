@@ -455,10 +455,11 @@ const AuthModule = {
     }
 
     this.applyRolePermissions(session.role);
-    await this.loadMasterData(this.currentSite);
+    const masterPromise = this.loadMasterData(this.currentSite);
+    switchAppTab('tab-dashboard');
+    await masterPromise;
     if (!getUserSession()) return;
     this.applyRolePermissions(session.role);
-    switchAppTab('tab-dashboard');
   },
 
   /**
@@ -501,6 +502,12 @@ const AuthModule = {
       };
       this.populateModelFilters();
       this.populateUnitDatalist();
+      if (activeTabId === 'tab-dashboard' && typeof DashboardModule !== 'undefined' && DashboardModule.latestData) {
+        const target = DashboardModule.latestData.target || APP_CONFIG.KPI_TARGET;
+        DashboardModule.renderActiveBreakdowns(DashboardModule.latestData.activeBreakdowns || []);
+        DashboardModule.renderModelTable(DashboardModule.latestData.byModel || [], target);
+        DashboardModule.renderUnitTable();
+      }
     } else {
       showToast(res.message || 'Failed to load fleet master data.', 'error');
     }
