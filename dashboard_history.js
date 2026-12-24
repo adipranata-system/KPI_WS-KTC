@@ -471,10 +471,12 @@ const DashboardModule = {
 
   renderModelTable(list, target) {
     const tbody = document.getElementById('tbody-kpi-model');
+    const tfoot = document.getElementById('tfoot-kpi-model');
     if (!tbody) return;
 
     if (list.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="11" class="px-4 py-6 text-center text-sm text-slate-400">No model records found for this period.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="14" class="px-4 py-6 text-center text-sm text-slate-400">No model records found for this period.</td></tr>`;
+      if (tfoot) tfoot.innerHTML = '';
       return;
     }
 
@@ -487,9 +489,11 @@ const DashboardModule = {
             <div>${escapeHtml(m.model)}</div>
             ${catLabel ? `<div class="text-[10px] font-normal text-slate-500 dark:text-slate-400 leading-tight">${escapeHtml(catLabel)}</div>` : ''}
           </td>
+          <td class="px-3 py-2.5 text-slate-600 font-medium whitespace-nowrap">${escapeHtml(m.shiftLabel || `${m.unitCount || 0} Unit`)}</td>
           <td class="px-3 py-2.5 text-right">${m.wh.toFixed(1)}</td>
           <td class="px-3 py-2.5 text-right text-rose-600 font-medium">${m.bdUnsched.toFixed(1)}</td>
           <td class="px-3 py-2.5 text-right font-semibold text-slate-700">${Number(m.freqUnsched) || 0}</td>
+          <td class="px-3 py-2.5 text-right font-semibold text-rose-600">${(Number(m.bdSharePct) || 0).toFixed(1)}%</td>
           <td class="px-3 py-2.5 text-right text-amber-600">${m.bdSched.toFixed(1)}</td>
           <td class="px-3 py-2.5 text-right">${m.stbyHrs.toFixed(1)}</td>
           <td class="px-3 py-2.5 text-right font-bold ${m.pa >= target ? 'text-emerald-600' : 'text-rose-600'}">${m.pa.toFixed(2)}%</td>
@@ -497,9 +501,35 @@ const DashboardModule = {
           <td class="px-3 py-2.5 text-right font-bold ${m.ua >= target ? 'text-emerald-600' : 'text-rose-600'}">${m.ua.toFixed(2)}%</td>
           <td class="px-3 py-2.5 text-right font-semibold text-slate-700">${m.mttr.toFixed(2)}h</td>
           <td class="px-3 py-2.5 text-right font-semibold text-slate-700">${m.mtbr.toFixed(2)}h</td>
+          <td class="px-3 py-2.5 text-slate-600 text-[11px]">${escapeHtml(m.topComponent || '-')}</td>
         </tr>`;
       })
       .join('');
+
+    if (tfoot && this.latestData && this.latestData.overall) {
+      const ov = this.latestData.overall;
+      const totalPop = (this.latestData.byUnit || []).length;
+      const topGlobalComp = (this.latestData.pareto && this.latestData.pareto.length > 0)
+        ? this.latestData.pareto[0].component
+        : '-';
+      tfoot.innerHTML = `
+        <tr>
+          <td class="px-3 py-2.5 uppercase">Total / Fleet Avg</td>
+          <td class="px-3 py-2.5 whitespace-nowrap">${totalPop} Units</td>
+          <td class="px-3 py-2.5 text-right">${ov.wh.toFixed(1)}</td>
+          <td class="px-3 py-2.5 text-right text-rose-600">${ov.bdUnsched.toFixed(1)}</td>
+          <td class="px-3 py-2.5 text-right">${Number(ov.freqUnsched) || 0}</td>
+          <td class="px-3 py-2.5 text-right">${ov.bdUnsched > 0 ? '100.0%' : '0.0%'}</td>
+          <td class="px-3 py-2.5 text-right text-amber-600">${ov.bdSched.toFixed(1)}</td>
+          <td class="px-3 py-2.5 text-right">${ov.stbyHrs.toFixed(1)}</td>
+          <td class="px-3 py-2.5 text-right ${ov.pa >= target ? 'text-emerald-600' : 'text-rose-600'}">${ov.pa.toFixed(2)}%</td>
+          <td class="px-3 py-2.5 text-right ${ov.ma >= target ? 'text-emerald-600' : 'text-rose-600'}">${ov.ma.toFixed(2)}%</td>
+          <td class="px-3 py-2.5 text-right ${ov.ua >= target ? 'text-emerald-600' : 'text-rose-600'}">${ov.ua.toFixed(2)}%</td>
+          <td class="px-3 py-2.5 text-right">${ov.mttr.toFixed(2)}h</td>
+          <td class="px-3 py-2.5 text-right">${ov.mtbr.toFixed(2)}h</td>
+          <td class="px-3 py-2.5 font-normal text-[11px] text-slate-600">${escapeHtml(topGlobalComp)}</td>
+        </tr>`;
+    }
   },
 
   sortUnitBy(field) {
@@ -545,30 +575,43 @@ const DashboardModule = {
     });
 
     if (list.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="12" class="px-4 py-6 text-center text-sm text-slate-400">No matching unit records found.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="14" class="px-4 py-6 text-center text-sm text-slate-400">No matching unit records found.</td></tr>`;
       return;
     }
 
     tbody.innerHTML = list
       .map((u) => {
         const catLabel = this.getCategoryLabel(u.unitId, u.model, u.category);
+        const rosterBadge = u.rosterStatus === 'SW'
+          ? '<span class="px-1.5 py-0.5 text-[10px] font-bold bg-blue-100 text-blue-800 rounded">SW</span>'
+          : '<span class="px-1.5 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-800 rounded">W</span>';
+        const shiftBadge = u.shiftPattern === '1_SHIFT'
+          ? '<span class="px-1.5 py-0.5 text-[10px] font-semibold bg-amber-100 text-amber-900 rounded">1-Shift</span>'
+          : '<span class="px-1.5 py-0.5 text-[10px] font-semibold bg-slate-100 text-slate-600 rounded">2-Shift</span>';
+        const isPass = u.pa >= target;
+        const targetBadge = isPass
+          ? '<span class="px-2 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-800 rounded">PASS</span>'
+          : '<span class="px-2 py-0.5 text-[10px] font-bold bg-rose-100 text-rose-700 rounded">BELOW</span>';
+
         return `
         <tr class="border-b border-slate-100 text-xs hover:bg-slate-50">
-          <td class="px-3 py-2 font-bold text-slate-800">${escapeHtml(u.unitId)}</td>
+          <td class="px-3 py-2 font-bold text-slate-800 whitespace-nowrap">${escapeHtml(u.unitId)}</td>
           <td class="px-3 py-2 text-slate-600">
             <div class="font-medium text-slate-700">${escapeHtml(u.model)}</div>
             ${catLabel ? `<div class="text-[10px] text-slate-500 dark:text-slate-400 leading-tight">${escapeHtml(catLabel)}</div>` : ''}
           </td>
+          <td class="px-3 py-2 whitespace-nowrap"><div class="inline-flex items-center gap-1">${rosterBadge}${shiftBadge}</div></td>
           <td class="px-3 py-2 text-right">${u.wh.toFixed(1)}</td>
           <td class="px-3 py-2 text-right text-rose-600 font-medium">${u.bdUnsched.toFixed(1)}</td>
           <td class="px-3 py-2 text-right font-semibold text-slate-700">${Number(u.freqUnsched) || 0}</td>
           <td class="px-3 py-2 text-right text-amber-600">${u.bdSched.toFixed(1)}</td>
           <td class="px-3 py-2 text-right">${u.stbyHrs.toFixed(1)}</td>
-          <td class="px-3 py-2 text-right font-bold ${u.pa >= target ? 'text-emerald-600' : 'text-rose-600'}">${u.pa.toFixed(2)}%</td>
+          <td class="px-3 py-2 text-right font-bold ${isPass ? 'text-emerald-600' : 'text-rose-600'}">${u.pa.toFixed(2)}%</td>
           <td class="px-3 py-2 text-right font-bold ${u.ma >= target ? 'text-emerald-600' : 'text-rose-600'}">${u.ma.toFixed(2)}%</td>
           <td class="px-3 py-2 text-right font-bold ${u.ua >= target ? 'text-emerald-600' : 'text-rose-600'}">${u.ua.toFixed(2)}%</td>
           <td class="px-3 py-2 text-right font-semibold text-slate-700">${u.mttr.toFixed(2)}h</td>
           <td class="px-3 py-2 text-right font-semibold text-slate-700">${u.mtbr.toFixed(2)}h</td>
+          <td class="px-3 py-2 text-center">${targetBadge}</td>
         </tr>`;
       })
       .join('');

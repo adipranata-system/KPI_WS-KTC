@@ -613,9 +613,11 @@
               <thead>
                 <tr class="bg-slate-50 border-b border-slate-200 text-[11px] uppercase text-slate-500">
                   <th class="px-3 py-2.5">Model</th>
+                  <th class="px-3 py-2.5 whitespace-nowrap">Population / Shift</th>
                   <th class="px-3 py-2.5 text-right">WH (Hrs)</th>
                   <th class="px-3 py-2.5 text-right">BD Unsch</th>
                   <th class="px-3 py-2.5 text-right">Freq</th>
+                  <th class="px-3 py-2.5 text-right whitespace-nowrap">BD Share</th>
                   <th class="px-3 py-2.5 text-right">BD Sch</th>
                   <th class="px-3 py-2.5 text-right">Standby</th>
                   <th class="px-3 py-2.5 text-right">PA (%)</th>
@@ -623,9 +625,11 @@
                   <th class="px-3 py-2.5 text-right">UA (%)</th>
                   <th class="px-3 py-2.5 text-right">MTTR</th>
                   <th class="px-3 py-2.5 text-right">MTBR</th>
+                  <th class="px-3 py-2.5">Top Component</th>
                 </tr>
               </thead>
               <tbody id="tbody-kpi-model"></tbody>
+              <tfoot id="tfoot-kpi-model" class="bg-slate-100 border-t-2 border-slate-300 text-xs font-bold text-slate-800"></tfoot>
             </table>
           </div>
         </div>
@@ -655,6 +659,7 @@
                 <tr class="border-b border-slate-200 text-[11px] uppercase text-slate-500 select-none">
                   <th onclick="DashboardModule.sortUnitBy('unitId')" class="px-3 py-2.5 cursor-pointer hover:text-blue-600">Unit ID &#8597;</th>
                   <th onclick="DashboardModule.sortUnitBy('model')" class="px-3 py-2.5 cursor-pointer hover:text-blue-600">Model &#8597;</th>
+                  <th class="px-3 py-2.5 whitespace-nowrap">Roster / Shift</th>
                   <th onclick="DashboardModule.sortUnitBy('wh')" class="px-3 py-2.5 text-right cursor-pointer hover:text-blue-600">WH &#8597;</th>
                   <th onclick="DashboardModule.sortUnitBy('bdUnsched')" class="px-3 py-2.5 text-right cursor-pointer hover:text-blue-600">BD Unsch &#8597;</th>
                   <th onclick="DashboardModule.sortUnitBy('freqUnsched')" class="px-3 py-2.5 text-right cursor-pointer hover:text-blue-600">Freq &#8597;</th>
@@ -665,6 +670,7 @@
                   <th onclick="DashboardModule.sortUnitBy('ua')" class="px-3 py-2.5 text-right cursor-pointer hover:text-blue-600">UA (%) &#8597;</th>
                   <th class="px-3 py-2.5 text-right">MTTR</th>
                   <th class="px-3 py-2.5 text-right">MTBR</th>
+                  <th class="px-3 py-2.5 text-center whitespace-nowrap">Target</th>
                 </tr>
               </thead>
               <tbody id="tbody-kpi-unit"></tbody>
