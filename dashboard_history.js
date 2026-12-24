@@ -497,8 +497,8 @@ const DashboardModule = {
           <td class="px-3 py-2.5 text-right font-bold ${m.ua >= target ? 'text-emerald-600' : 'text-rose-600'}">${m.ua.toFixed(2)}%</td>
           <td class="px-3 py-2.5 text-right font-semibold text-slate-700">${m.mttr.toFixed(2)}h</td>
           <td class="px-3 py-2.5 text-right font-semibold text-slate-700">${m.mtbr.toFixed(2)}h</td>
-        </tr>`
-      )
+        </tr>`;
+      })
       .join('');
   },
 
@@ -569,8 +569,8 @@ const DashboardModule = {
           <td class="px-3 py-2 text-right font-bold ${u.ua >= target ? 'text-emerald-600' : 'text-rose-600'}">${u.ua.toFixed(2)}%</td>
           <td class="px-3 py-2 text-right font-semibold text-slate-700">${u.mttr.toFixed(2)}h</td>
           <td class="px-3 py-2 text-right font-semibold text-slate-700">${u.mtbr.toFixed(2)}h</td>
-        </tr>`
-      )
+        </tr>`;
+      })
       .join('');
   },
 
