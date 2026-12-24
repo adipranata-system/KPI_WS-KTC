@@ -34,7 +34,8 @@ const UploadExcelModule = {
       excludedByPrevMonth: 0,
       excludedByDate: 0,
       excludedByEffectiveDate: 0,
-      effectiveDateUnits: []
+      effectiveDateUnits: [],
+      incompleteReadyRows: []
     };
 
     const fileInput = document.getElementById('excel-file-input');
@@ -202,7 +203,13 @@ const UploadExcelModule = {
       this.renderDiagnostics();
       this.renderPreviewTable();
 
-      if (this.parsedRows.length > 0) {
+      if (this.diagnostics.incompleteReadyRows.length > 0) {
+        if (statusBox) {
+          statusBox.textContent = `Upload blocked: ${this.diagnostics.incompleteReadyRows.length} row(s) have incomplete Finish Date / Time OUT. Please complete both columns in Excel.`;
+          statusBox.className = 'text-sm text-rose-600 font-semibold';
+        }
+        if (btnUpload) btnUpload.disabled = true;
+      } else if (this.parsedRows.length > 0) {
         if (statusBox) {
           statusBox.textContent = `Parsed ${this.parsedRows.length} valid daily breakdown segments for site ${AuthModule.currentSite}. Ready to upload.`;
           statusBox.className = 'text-sm text-emerald-600 font-semibold';
@@ -232,7 +239,8 @@ const UploadExcelModule = {
       excludedByPrevMonth: 0,
       excludedByDate: 0,
       excludedByEffectiveDate: 0,
-      effectiveDateUnits: []
+      effectiveDateUnits: [],
+      incompleteReadyRows: []
     };
     if (!matrix || matrix.length < 2) return;
 
@@ -280,6 +288,7 @@ const UploadExcelModule = {
 
     const unmatchedSet = new Set();
     const effSkippedSet = new Set();
+    const parsedMap = {};
     const filterFrom = document.getElementById('excel-filter-from')?.value || '';
     const filterTo = document.getElementById('excel-filter-to')?.value || '';
     const todayYMD = getTodayWibYMD();
@@ -305,6 +314,21 @@ const UploadExcelModule = {
       const unitId = matchedUnit.exactId;
       const rawFinishDate = colIdx.finishDate !== -1 ? this.formatExcelDate(row[colIdx.finishDate]) : '';
       const rawTimeOut = colIdx.timeOut !== -1 ? this.formatExcelTime(row[colIdx.timeOut]) : '';
+
+      if ((rawFinishDate && !rawTimeOut) || (!rawFinishDate && rawTimeOut)) {
+        const inDateRange = startDate >= currentMonthStart &&
+          (!filterFrom || startDate >= filterFrom) &&
+          (!filterTo || startDate <= filterTo);
+        if (inDateRange) {
+          this.diagnostics.incompleteReadyRows.push({
+            rowNum: r + 1,
+            unitId: unitId,
+            startDate: startDate,
+            missing: !rawFinishDate ? 'Finish Date' : 'Time OUT'
+          });
+        }
+      }
+
       const isReady = Boolean(rawFinishDate && rawTimeOut);
       const endDate = rawFinishDate || todayYMD;
 
@@ -335,24 +359,47 @@ const UploadExcelModule = {
           return;
         }
 
-        this.parsedRows.push({
-          startDate: seg.date,
-          wo: wo,
-          unitId: unitId,
-          model: model,
-          location: location,
-          code: code,
-          problem: problem,
-          finishDate: seg.finishDate,
-          timeIn: seg.timeIn,
-          timeOut: seg.timeOut,
-          pureHours: seg.pureHours,
-          codeComponent: codeComponent,
-          isCarryOver: keptForIncident > 0 && Boolean(seg.isCarryOver)
-        });
+        const bdKey = `${seg.date}_${unitId}_${seg.timeIn}`;
+        const existing = parsedMap[bdKey];
+        if (existing) {
+          if (problem && !existing.problem.toLowerCase().includes(problem.toLowerCase())) {
+            existing.problem = existing.problem ? `${existing.problem}; ${problem}` : problem;
+          }
+          if (!existing.wo && wo) existing.wo = wo;
+          if (!existing.location && location) existing.location = location;
+          if (!existing.codeComponent && codeComponent) existing.codeComponent = codeComponent;
+          if (['USCH', 'ACD'].includes(code) && !['USCH', 'ACD'].includes(existing.code)) {
+            existing.code = code;
+          }
+          if (!seg.finishDate || !seg.timeOut) {
+            existing.finishDate = '';
+            existing.timeOut = '';
+          } else if (existing.finishDate && seg.timeOut > existing.timeOut) {
+            existing.timeOut = seg.timeOut;
+          }
+          existing.pureHours = Math.max(Number(existing.pureHours) || 0, Number(seg.pureHours) || 0);
+        } else {
+          parsedMap[bdKey] = {
+            startDate: seg.date,
+            wo: wo,
+            unitId: unitId,
+            model: model,
+            location: location,
+            code: code,
+            problem: problem,
+            finishDate: seg.finishDate,
+            timeIn: seg.timeIn,
+            timeOut: seg.timeOut,
+            pureHours: seg.pureHours,
+            codeComponent: codeComponent,
+            isCarryOver: keptForIncident > 0 && Boolean(seg.isCarryOver)
+          };
+        }
         keptForIncident += 1;
       });
     }
+
+    this.parsedRows = Object.values(parsedMap);
 
     this.diagnostics.unmatchedUnits = Array.from(unmatchedSet).sort();
     this.diagnostics.effectiveDateUnits = Array.from(effSkippedSet).sort();
@@ -364,12 +411,22 @@ const UploadExcelModule = {
     const diagBody = document.getElementById('excel-diag-body');
     if (!diagBox || !diagTitle || !diagBody) return;
 
-    const { totalDataRows, unmatchedUnits, excludedByPrevMonth, excludedByDate, excludedByEffectiveDate, effectiveDateUnits } = this.diagnostics;
+    const { totalDataRows, unmatchedUnits, excludedByPrevMonth, excludedByDate, excludedByEffectiveDate, effectiveDateUnits, incompleteReadyRows } = this.diagnostics;
 
-    if (unmatchedUnits.length > 0 || excludedByPrevMonth > 0 || excludedByEffectiveDate > 0 || (totalDataRows > 0 && this.parsedRows.length === 0)) {
+    if ((incompleteReadyRows && incompleteReadyRows.length > 0) || unmatchedUnits.length > 0 || excludedByPrevMonth > 0 || excludedByEffectiveDate > 0 || (totalDataRows > 0 && this.parsedRows.length === 0)) {
       diagBox.classList.remove('hidden');
-      diagTitle.textContent = `Workbook Parsing Summary (${totalDataRows} Data Rows Scanned)`;
+      diagTitle.textContent = (incompleteReadyRows && incompleteReadyRows.length > 0)
+        ? `Upload Blocked: Incomplete Finish Date / Time OUT (${incompleteReadyRows.length} Row(s))`
+        : `Workbook Parsing Summary (${totalDataRows} Data Rows Scanned)`;
       const msgs = [];
+      if (incompleteReadyRows && incompleteReadyRows.length > 0) {
+        const incList = incompleteReadyRows
+          .slice(0, 10)
+          .map((x) => `Row ${x.rowNum} (${x.unitId} @ ${x.startDate}: missing ${x.missing})`)
+          .join(', ');
+        const moreInc = incompleteReadyRows.length > 10 ? ` (+${incompleteReadyRows.length - 10} more)` : '';
+        msgs.push(`ERROR — Complete both Finish Date and Time OUT (or leave both blank if unit is still Breakdown): ${incList}${moreInc}.`);
+      }
       if (excludedByPrevMonth > 0) {
         msgs.push(`Protected ${excludedByPrevMonth} prior-month segment(s) from modification (historical month lock).`);
       }
