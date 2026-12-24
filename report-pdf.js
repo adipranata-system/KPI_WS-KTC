@@ -681,10 +681,14 @@ const ReportModule = {
           const dur = hasDbPure
             ? { text: `${pureVal.toFixed(1)} Hrs`, isCritical: pureVal >= 20 }
             : DashboardModule.calculateDownDuration(b.startDate, b.timeIn, b.shiftPattern || b.unitId);
+          const catLabel = DashboardModule.getCategoryLabel(b.unitId, b.model, b.category);
           return `
             <tr class="border-b border-slate-200">
               <td class="px-2.5 py-1.5 font-bold text-rose-700">${escapeHtml(b.unitId)}</td>
-              <td class="px-2.5 py-1.5">${escapeHtml(b.model)}</td>
+              <td class="px-2.5 py-1.5">
+                <div class="font-medium">${escapeHtml(b.model)}</div>
+                ${catLabel ? `<div class="text-[9.5px] text-slate-500 leading-tight">${escapeHtml(catLabel)}</div>` : ''}
+              </td>
               <td class="px-2.5 py-1.5">${escapeHtml(b.startDate)} (${escapeHtml(b.timeIn)})</td>
               <td class="px-2.5 py-1.5 font-bold ${dur.isCritical ? 'text-rose-700' : 'text-amber-700'}">${escapeHtml(dur.text)}</td>
               <td class="px-2.5 py-1.5 font-semibold">${escapeHtml(b.code)}</td>
@@ -700,9 +704,14 @@ const ReportModule = {
     const totalPopCount = (this.kpiData.byUnit || []).length;
     document.getElementById('rep-tbody-model').innerHTML = byModel.length === 0
       ? `<tr><td colspan="14" class="px-3 py-3 text-center text-slate-400">Belum ada data pada periode evaluasi.</td></tr>`
-      : byModel.map((m) => `
+      : byModel.map((m) => {
+          const catLabel = DashboardModule.getCategoryLabel('', m.model, m.category);
+          return `
           <tr class="border-b border-slate-200">
-            <td class="px-2.5 py-1.5 font-bold text-slate-900">${escapeHtml(m.model)}</td>
+            <td class="px-2.5 py-1.5 font-bold text-slate-900">
+              <div>${escapeHtml(m.model)}</div>
+              ${catLabel ? `<div class="text-[9.5px] font-normal text-slate-500 leading-tight">${escapeHtml(catLabel)}</div>` : ''}
+            </td>
             <td class="px-2.5 py-1.5 text-slate-700 font-medium whitespace-nowrap">${escapeHtml(m.shiftLabel || `${m.unitCount || 0} Unit`)}</td>
             <td class="px-2.5 py-1.5 text-right">${m.wh.toFixed(1)}</td>
             <td class="px-2.5 py-1.5 text-right text-rose-700 font-semibold">${m.bdUnsched.toFixed(1)}</td>
@@ -716,7 +725,8 @@ const ReportModule = {
             <td class="px-2.5 py-1.5 text-right">${m.mttr.toFixed(2)}j</td>
             <td class="px-2.5 py-1.5 text-right">${m.mtbr.toFixed(2)}j</td>
             <td class="px-2.5 py-1.5 text-slate-700">${escapeHtml(m.topComponent || '-')}</td>
-          </tr>`).join('');
+          </tr>`;
+        }).join('');
 
     if (tfootModel) {
       tfootModel.innerHTML = byModel.length === 0 ? '' : `
@@ -826,10 +836,14 @@ const ReportModule = {
           if (u.rosterStatus === 'SW') {
             tags.push('<span class="ml-1 px-1 py-0.2 text-[9px] font-bold bg-blue-100 text-blue-800 rounded">SW</span>');
           }
+          const catLabel = DashboardModule.getCategoryLabel(u.unitId, u.model, u.category);
           return `
             <tr class="border-b border-slate-200 ${!isPass ? 'bg-rose-50/40' : ''}">
               <td class="px-2.5 py-1.5 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(u.unitId)}${tags.join('')}</td>
-              <td class="px-2.5 py-1.5">${escapeHtml(u.model)}</td>
+              <td class="px-2.5 py-1.5">
+                <div class="font-medium">${escapeHtml(u.model)}</div>
+                ${catLabel ? `<div class="text-[9.5px] text-slate-500 leading-tight">${escapeHtml(catLabel)}</div>` : ''}
+              </td>
               <td class="px-2.5 py-1.5 text-right">${u.wh.toFixed(1)}</td>
               <td class="px-2.5 py-1.5 text-right text-rose-700">${u.bdUnsched.toFixed(1)}</td>
               <td class="px-2.5 py-1.5 text-right font-semibold text-slate-800">${Number(u.freqUnsched) || 0}</td>
@@ -1483,7 +1497,9 @@ const ReportModule = {
         const dur = hasDbPure
           ? { text: `${pureVal.toFixed(1)} Hrs`, isCritical: pureVal >= 20 }
           : DashboardModule.calculateDownDuration(b.startDate, b.timeIn, b.shiftPattern || b.unitId);
-        return [b.unitId, b.model, `${b.startDate} (${b.timeIn})`, dur.text, b.code, sanitizePdfText(b.location || '-'), sanitizePdfText(b.problem || '-')];
+        const catLabel = DashboardModule.getCategoryLabel(b.unitId, b.model, b.category);
+        const modelText = catLabel ? `${b.model}\n(${sanitizePdfText(catLabel)})` : b.model;
+        return [b.unitId, modelText, `${b.startDate} (${b.timeIn})`, dur.text, b.code, sanitizePdfText(b.location || '-'), sanitizePdfText(b.problem || '-')];
       });
 
       doc.autoTable({
@@ -1509,22 +1525,26 @@ const ReportModule = {
         ? sanitizePdfText(this.kpiData.pareto[0].component)
         : '-';
       const totalPopPdf = (this.kpiData.byUnit || []).length;
-      const modelRows = (this.kpiData.byModel || []).map((m) => [
-        m.model,
-        sanitizePdfText(m.shiftLabel || `${m.unitCount || 0} Unit`),
-        m.wh.toFixed(1),
-        m.bdUnsched.toFixed(1),
-        String(Number(m.freqUnsched) || 0),
-        `${(Number(m.bdSharePct) || 0).toFixed(1)}%`,
-        m.bdSched.toFixed(1),
-        m.stbyHrs.toFixed(1),
-        `${m.pa.toFixed(2)}%`,
-        `${m.ma.toFixed(2)}%`,
-        `${m.ua.toFixed(2)}%`,
-        `${m.mttr.toFixed(2)}j`,
-        `${m.mtbr.toFixed(2)}j`,
-        sanitizePdfText(m.topComponent || '-')
-      ]);
+      const modelRows = (this.kpiData.byModel || []).map((m) => {
+        const catLabel = DashboardModule.getCategoryLabel('', m.model, m.category);
+        const modelText = catLabel ? `${m.model}\n(${sanitizePdfText(catLabel)})` : m.model;
+        return [
+          modelText,
+          sanitizePdfText(m.shiftLabel || `${m.unitCount || 0} Unit`),
+          m.wh.toFixed(1),
+          m.bdUnsched.toFixed(1),
+          String(Number(m.freqUnsched) || 0),
+          `${(Number(m.bdSharePct) || 0).toFixed(1)}%`,
+          m.bdSched.toFixed(1),
+          m.stbyHrs.toFixed(1),
+          `${m.pa.toFixed(2)}%`,
+          `${m.ma.toFixed(2)}%`,
+          `${m.ua.toFixed(2)}%`,
+          `${m.mttr.toFixed(2)}j`,
+          `${m.mtbr.toFixed(2)}j`,
+          sanitizePdfText(m.topComponent || '-')
+        ];
+      });
 
       doc.autoTable({
         startY: curY,
@@ -1594,9 +1614,11 @@ const ReportModule = {
         if (u.shiftPattern === '1_SHIFT') badges.push('1-Shift');
         if (u.rosterStatus === 'SW') badges.push('SW');
         const unitLabel = badges.length > 0 ? `${u.unitId} (${badges.join(', ')})` : u.unitId;
+        const catLabel = DashboardModule.getCategoryLabel(u.unitId, u.model, u.category);
+        const modelText = catLabel ? `${u.model}\n(${sanitizePdfText(catLabel)})` : u.model;
         return [
           unitLabel,
-          u.model,
+          modelText,
           u.wh.toFixed(1),
           u.bdUnsched.toFixed(1),
           String(Number(u.freqUnsched) || 0),

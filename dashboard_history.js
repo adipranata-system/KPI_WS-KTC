@@ -407,6 +407,22 @@ const DashboardModule = {
     };
   },
 
+  getCategoryLabel(unitId, model, directCategory = '') {
+    if (directCategory) return directCategory;
+    const allUnits = AuthModule.masterData.allSiteUnits || AuthModule.masterData.units || [];
+    if (unitId) {
+      const uidLower = String(unitId).trim().toLowerCase();
+      const matchUnit = allUnits.find((u) => String(u.unitId || '').trim().toLowerCase() === uidLower);
+      if (matchUnit && matchUnit.category) return matchUnit.category;
+    }
+    if (model) {
+      const mLower = String(model).trim().toLowerCase();
+      const matchModel = allUnits.find((u) => String(u.model || '').trim().toLowerCase() === mLower && u.category);
+      if (matchModel) return matchModel.category;
+    }
+    return '';
+  },
+
   renderActiveBreakdowns(list) {
     const tbody = document.getElementById('tbody-active-bd');
     const badge = document.getElementById('badge-active-bd-count');
@@ -435,10 +451,14 @@ const DashboardModule = {
           ? `<span class="px-2 py-0.5 text-[11px] font-bold bg-rose-600 text-white rounded">${dur.text} (&ge;20h)</span>`
           : `<span class="px-2 py-0.5 text-[11px] font-semibold bg-amber-100 text-amber-800 rounded">${dur.text}</span>`;
 
+        const catLabel = this.getCategoryLabel(item.unitId, item.model, item.category);
         return `
           <tr class="border-b border-slate-100 text-xs hover:bg-rose-50/40">
             <td class="px-3 py-2 font-bold text-rose-700">${escapeHtml(item.unitId)}</td>
-            <td class="px-3 py-2 font-medium text-slate-700">${escapeHtml(item.model)}</td>
+            <td class="px-3 py-2 font-medium text-slate-700">
+              <div>${escapeHtml(item.model)}</div>
+              ${catLabel ? `<div class="text-[10px] font-normal text-slate-500 dark:text-slate-400 leading-tight">${escapeHtml(catLabel)}</div>` : ''}
+            </td>
             <td class="px-3 py-2">${escapeHtml(item.startDate)} (${escapeHtml(item.timeIn)})</td>
             <td class="px-3 py-2">${durBadge}</td>
             <td class="px-3 py-2"><span class="px-1.5 py-0.5 bg-slate-200 rounded font-semibold">${escapeHtml(item.code)}</span></td>
@@ -459,10 +479,14 @@ const DashboardModule = {
     }
 
     tbody.innerHTML = list
-      .map(
-        (m) => `
+      .map((m) => {
+        const catLabel = this.getCategoryLabel('', m.model, m.category);
+        return `
         <tr class="border-b border-slate-100 text-xs hover:bg-slate-50">
-          <td class="px-3 py-2.5 font-bold text-slate-800">${escapeHtml(m.model)}</td>
+          <td class="px-3 py-2.5 font-bold text-slate-800">
+            <div>${escapeHtml(m.model)}</div>
+            ${catLabel ? `<div class="text-[10px] font-normal text-slate-500 dark:text-slate-400 leading-tight">${escapeHtml(catLabel)}</div>` : ''}
+          </td>
           <td class="px-3 py-2.5 text-right">${m.wh.toFixed(1)}</td>
           <td class="px-3 py-2.5 text-right text-rose-600 font-medium">${m.bdUnsched.toFixed(1)}</td>
           <td class="px-3 py-2.5 text-right font-semibold text-slate-700">${Number(m.freqUnsched) || 0}</td>
@@ -502,7 +526,10 @@ const DashboardModule = {
       if (statusFilter === 'BELOW' && u.pa >= target) return false;
       if (statusFilter === 'PASS' && u.pa < target) return false;
       if (searchVal) {
-        return u.unitId.toLowerCase().includes(searchVal) || u.model.toLowerCase().includes(searchVal);
+        const catLabel = this.getCategoryLabel(u.unitId, u.model, u.category).toLowerCase();
+        return u.unitId.toLowerCase().includes(searchVal) ||
+          u.model.toLowerCase().includes(searchVal) ||
+          catLabel.includes(searchVal);
       }
       return true;
     });
@@ -523,11 +550,15 @@ const DashboardModule = {
     }
 
     tbody.innerHTML = list
-      .map(
-        (u) => `
+      .map((u) => {
+        const catLabel = this.getCategoryLabel(u.unitId, u.model, u.category);
+        return `
         <tr class="border-b border-slate-100 text-xs hover:bg-slate-50">
           <td class="px-3 py-2 font-bold text-slate-800">${escapeHtml(u.unitId)}</td>
-          <td class="px-3 py-2 text-slate-600">${escapeHtml(u.model)}</td>
+          <td class="px-3 py-2 text-slate-600">
+            <div class="font-medium text-slate-700">${escapeHtml(u.model)}</div>
+            ${catLabel ? `<div class="text-[10px] text-slate-500 dark:text-slate-400 leading-tight">${escapeHtml(catLabel)}</div>` : ''}
+          </td>
           <td class="px-3 py-2 text-right">${u.wh.toFixed(1)}</td>
           <td class="px-3 py-2 text-right text-rose-600 font-medium">${u.bdUnsched.toFixed(1)}</td>
           <td class="px-3 py-2 text-right font-semibold text-slate-700">${Number(u.freqUnsched) || 0}</td>
@@ -972,11 +1003,15 @@ const HistoryModule = {
             ? `<button type="button" onclick="HistoryModule.openBdModal('${safeDateJs}', '${safeUnitJs}', 'SCHEDULED')" title="Click to inspect Scheduled BD details" class="text-amber-600 font-bold underline decoration-dotted hover:text-amber-800 cursor-pointer">${r.bdSched.toFixed(1)}</button>`
             : `<span class="text-amber-600">${r.bdSched.toFixed(1)}</span>`;
 
+          const catLabel = DashboardModule.getCategoryLabel(r.unitId, r.model, r.category);
           return `
             <tr class="border-b border-slate-100 text-xs hover:bg-slate-50">
               <td class="px-3 py-2 font-medium text-slate-700 whitespace-nowrap">${escapeHtml(r.date)}</td>
               <td class="px-3 py-2 font-bold text-slate-900">${escapeHtml(r.unitId)}</td>
-              <td class="px-3 py-2 text-slate-600">${escapeHtml(r.model)}</td>
+              <td class="px-3 py-2 text-slate-600">
+                <div class="font-medium text-slate-700">${escapeHtml(r.model)}</div>
+                ${catLabel ? `<div class="text-[10px] text-slate-500 dark:text-slate-400 leading-tight">${escapeHtml(catLabel)}</div>` : ''}
+              </td>
               <td class="px-3 py-2 text-right">${r.calHrs.toFixed(1)}</td>
               <td class="px-3 py-2 text-right font-semibold">${r.wh.toFixed(1)}</td>
               <td class="px-3 py-2 text-right">${unschCell}</td>

@@ -530,7 +530,8 @@ const AuthModule = {
     dl.innerHTML = (this.masterData.units || [])
       .map((u) => {
         const shiftTag = u.shiftPattern === '1_SHIFT' ? ' • 1 Shift' : '';
-        return `<option value="${escapeHtml(u.unitId)}">${escapeHtml(u.model)} (${escapeHtml(u.status)}${shiftTag})</option>`;
+        const catTag = u.category ? ` • ${u.category}` : '';
+        return `<option value="${escapeHtml(u.unitId)}">${escapeHtml(u.model)}${escapeHtml(catTag)} (${escapeHtml(u.status)}${shiftTag})</option>`;
       })
       .join('');
   },

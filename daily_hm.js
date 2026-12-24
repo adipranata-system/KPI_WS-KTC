@@ -165,7 +165,8 @@ const InputHmModule = {
           .sort((a, b) => this.compareUnitId(a.unitId, b.unitId))
           .map((u) => {
             const shiftTag = this.normalizeShiftPattern(u.shiftPattern) === '1_SHIFT' ? ' • 1 Shift' : '';
-            return `<option value="${escapeHtml(u.unitId)}">${escapeHtml(u.model)} (${escapeHtml(u.status)}${shiftTag})</option>`;
+            const catTag = u.category ? ` • ${u.category}` : '';
+            return `<option value="${escapeHtml(u.unitId)}">${escapeHtml(u.model)}${escapeHtml(catTag)} (${escapeHtml(u.status)}${shiftTag})</option>`;
           })
           .join('');
       }
@@ -689,7 +690,7 @@ const InputHmModule = {
                 onkeydown="InputHmModule.handleRowKeydown(event, '${shiftName}', ${idx}, 'unitId')"
                 onpaste="InputHmModule.handleGridPaste(event, '${shiftName}', ${idx}, 'unitId')"
                 class="w-full px-2 py-1 text-xs font-bold border border-slate-300 rounded focus:outline-none focus:border-blue-500" />
-              <div class="text-[10px] text-slate-400 truncate mt-0.5">${escapeHtml(row.model || '-')}</div>
+              <div class="text-[10px] text-slate-400 truncate mt-0.5">${escapeHtml(row.model || '-')}${(() => { const m = this.getUnitMeta(row.unitId); return m && m.category ? ' • ' + escapeHtml(m.category) : ''; })()}</div>
             </td>
             <td class="px-2 py-1.5">
               <input type="text" inputmode="decimal" id="hm-start-${shiftName}-${idx}"
