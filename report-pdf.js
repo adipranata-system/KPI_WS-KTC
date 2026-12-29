@@ -63,14 +63,13 @@ const ReportModule = {
     const signBlock = document.getElementById('rep-signature-block');
     const hintEl = document.getElementById('rep-sign-mode-hint');
 
+    stampBox?.classList.remove('hidden');
     if (this.includeSignatureBlock) {
-      stampBox?.classList.add('hidden');
       signBlock?.classList.remove('hidden');
       if (hintEl) {
-        hintEl.textContent = 'Manual Print Mode: 3-Column Signature Block Enabled';
+        hintEl.textContent = 'Manual Print Mode: 3-Column Signature Block + Electronic Stamp Enabled';
       }
     } else {
-      stampBox?.classList.remove('hidden');
       signBlock?.classList.add('hidden');
       if (hintEl) {
         hintEl.textContent = 'Default: Electronic Verification Stamp (No Wet Signature Required)';
@@ -1949,13 +1948,43 @@ const ReportModule = {
         curY += noteWrapped.length * 3.8 + 2;
       }
 
-      // Endorsement Block: Electronic Verification Stamp (Default) OR 3 Manual Signature Columns
+      // Endorsement Block: Always render Electronic Verification Stamp + optional 3 Manual Signature Columns
       const includeSign = Boolean(document.getElementById('rep-chk-include-sign')?.checked);
 
+      const stampAuthor = sanitizePdfText(this.loadedMeta.printedBy || session?.fullName || session?.username || 'Planner');
+      const stampDate = sanitizePdfText(this.loadedMeta.printedAt || new Date().toLocaleString('id-ID'));
+      const stampBody = `Dokumen ini diterbitkan dan diverifikasi secara elektronik melalui Machine Performance System (MPS) v3.0 - bagian dari ekosistem digital AP Systems oleh Adi Pranata - untuk ${stampAuthor} pada ${stampDate}. Sah secara administratif tanpa memerlukan tanda tangan basah.`;
+      const stampLines = doc.splitTextToSize(stampBody, contentW - 34);
+      const stampBoxH = Math.max(15, stampLines.length * 3.8 + 8);
+
+      ensureSpace(stampBoxH + 4);
+      curY += 3;
+
+      doc.setFillColor(236, 253, 245);
+      doc.setDrawColor(110, 231, 183);
+      doc.roundedRect(margin, curY, contentW, stampBoxH, 1.5, 1.5, 'FD');
+
+      doc.setFillColor(4, 120, 87);
+      doc.roundedRect(margin + 3, curY + 3, 26, 5.5, 1, 1, 'F');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(6.5);
+      doc.setTextColor(255, 255, 255);
+      doc.text('VERIFIED DIGITAL', margin + 16, curY + 6.7, { align: 'center' });
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.8);
+      doc.setTextColor(6, 78, 59);
+      doc.text('PENGESAHAN DOKUMEN ELEKTRONIK', margin + 32, curY + 6.5);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.4);
+      doc.setTextColor(51, 65, 85);
+      doc.text(stampLines, margin + 32, curY + 10.8);
+      curY += stampBoxH + 3;
+
       if (includeSign) {
-        // 3 Manual Signature Columns (Without Department Subtitle)
         ensureSpace(30);
-        curY = Math.max(curY + 5, pageH - 40);
+        curY = Math.max(curY + 3, pageH - 40);
         const colW = contentW / 3;
         const signCols = [
           { top: 'Dibuat Oleh (Prepared by),', role: 'Planner / Admin Plant' },
@@ -1974,38 +2003,6 @@ const ReportModule = {
           doc.line(centerX - 28, curY + 17, centerX + 28, curY + 17);
           doc.text(sc.role, centerX, curY + 21, { align: 'center' });
         });
-      } else {
-        // Default: Electronic Verification Stamp (No Wet Signature Required)
-        const stampAuthor = sanitizePdfText(this.loadedMeta.printedBy || session?.fullName || session?.username || 'Planner');
-        const stampDate = sanitizePdfText(this.loadedMeta.printedAt || new Date().toLocaleString('id-ID'));
-        const stampBody = `Dokumen ini diterbitkan dan diverifikasi secara elektronik melalui Machine Performance System (MPS) v3.0 oleh ${stampAuthor} pada ${stampDate}. Sah secara administratif tanpa memerlukan tanda tangan basah.`;
-        const stampLines = doc.splitTextToSize(stampBody, contentW - 34);
-        const stampBoxH = Math.max(15, stampLines.length * 3.8 + 8);
-
-        ensureSpace(stampBoxH + 4);
-        curY += 3;
-
-        doc.setFillColor(236, 253, 245);
-        doc.setDrawColor(110, 231, 183);
-        doc.roundedRect(margin, curY, contentW, stampBoxH, 1.5, 1.5, 'FD');
-
-        doc.setFillColor(4, 120, 87);
-        doc.roundedRect(margin + 3, curY + 3, 26, 5.5, 1, 1, 'F');
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(6.5);
-        doc.setTextColor(255, 255, 255);
-        doc.text('VERIFIED DIGITAL', margin + 16, curY + 6.7, { align: 'center' });
-
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(7.8);
-        doc.setTextColor(6, 78, 59);
-        doc.text('PENGESAHAN DOKUMEN ELEKTRONIK', margin + 32, curY + 6.5);
-
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(7.4);
-        doc.setTextColor(51, 65, 85);
-        doc.text(stampLines, margin + 32, curY + 10.8);
-        curY += stampBoxH + 3;
       }
 
       // Official Workshop System Footer & Page Numbering across ALL pages
@@ -2018,7 +2015,7 @@ const ReportModule = {
         doc.setFontSize(6.8);
         doc.setTextColor(100, 116, 139);
         doc.text(
-          'Generated automatically by AP Systems - MPS v3.0 (Machine Performance System) | Digital Fleet Reliability & KPI Intelligence by Adi Pranata.',
+          'Generated automatically by MPS v3.0 (Machine Performance System) - An AP Systems Ecosystem | Digital Fleet Reliability & KPI Intelligence by Adi Pranata.',
           margin,
           pageH - 5
         );
@@ -2096,6 +2093,10 @@ const ReportModule = {
     document.getElementById('appx-doc-period').textContent = `${d.startDate} s/d ${d.endDate}`;
     document.getElementById('appx-doc-printed-by').textContent = authorName;
     document.getElementById('appx-doc-printed-at').textContent = printedAtStr;
+    const appxStampAuthor = document.getElementById('appx-stamp-author');
+    const appxStampDate = document.getElementById('appx-stamp-date');
+    if (appxStampAuthor) appxStampAuthor.textContent = authorName;
+    if (appxStampDate) appxStampDate.textContent = printedAtStr;
 
     const units = d.unitSummary || [];
     document.getElementById('appx-summary-badge').textContent = `${units.length} Unit`;
@@ -2250,10 +2251,10 @@ const ReportModule = {
       const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
       const pageW = doc.internal.pageSize.getWidth();
       const pageH = doc.internal.pageSize.getHeight();
-      const margin = 10;
+      const margin = 12;
       const contentW = pageW - margin * 2;
       const safeBottom = pageH - 13;
-      let curY = 33;
+      let curY = 35;
 
       const sanitizePdfText = (str) => String(str || '')
         .replace(/[\u2014\u2013]/g, '-')
@@ -2267,42 +2268,43 @@ const ReportModule = {
       const ensureSpace = (neededMm) => {
         if (curY + neededMm > safeBottom) {
           doc.addPage();
-          curY = 14;
+          curY = 15;
         }
       };
 
       const session = getUserSession();
       const author = sanitizePdfText(this.loadedMeta.printedBy || session?.fullName || session?.username || 'Planner');
+      const stampDate = sanitizePdfText(this.loadedMeta.printedAt || new Date().toLocaleString('id-ID'));
 
-      // Header Banner
+      // Official Header Banner (Uniform with Weekly & Monthly Executive Recap)
       doc.setFillColor(15, 23, 42);
-      doc.rect(margin, 9, contentW, 19, 'F');
+      doc.rect(margin, 10, contentW, 20, 'F');
       let headerTextX = margin + 4;
       if (logoAsset && logoAsset.dataUrl) {
-        const logoH = 13;
-        const logoW = Math.min(24, logoH * (logoAsset.ratio || 1));
+        const logoH = 14;
+        const logoW = Math.min(26, logoH * (logoAsset.ratio || 1));
         doc.setFillColor(255, 255, 255);
-        doc.roundedRect(margin + 3, 12, logoW + 2, logoH, 1.2, 1.2, 'F');
-        doc.addImage(logoAsset.dataUrl, 'PNG', margin + 4, 12.8, logoW, logoH - 1.6, undefined, 'FAST');
+        doc.roundedRect(margin + 3, 13, logoW + 2, logoH, 1.2, 1.2, 'F');
+        doc.addImage(logoAsset.dataUrl, 'PNG', margin + 4, 13.8, logoW, logoH - 1.6, undefined, 'FAST');
         headerTextX = margin + logoW + 8;
       }
 
-      doc.setTextColor(129, 140, 248);
+      doc.setTextColor(96, 165, 250);
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(8);
-      doc.text('PT. KTC COAL MINING & ENERGY  |  PLANT & WORKSHOP AUDIT TRAIL', headerTextX, 14.8);
+      doc.setFontSize(8.5);
+      doc.text('PT. KTC COAL MINING & ENERGY  |  PLANT & WORKSHOP RELIABILITY DIVISION', headerTextX, 16);
 
       doc.setTextColor(255, 255, 255);
-      doc.setFontSize(11.5);
-      doc.text('MONTHLY AUDIT APPENDIX - REKAPITULASI & JEJAK LOG PER UNIT', headerTextX, 20.8);
+      doc.setFontSize(12.5);
+      doc.text('LAMPIRAN AUDIT BULANAN PERFORMA & LOG UNIT (MONTHLY AUDIT APPENDIX)', headerTextX, 22.5);
 
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(7.6);
+      doc.setFontSize(8);
       doc.setTextColor(203, 213, 225);
       doc.text(
         `Site: ${d.site}  |  Model: ${d.filterModel || 'ALL'}  |  Unit: ${d.filterUnitId || 'ALL'}  |  Periode: ${d.startDate} s/d ${d.endDate}  |  Penyusun: ${author}`,
         headerTextX,
-        25.4
+        27
       );
 
       // Bagian 1: Rekapitulasi Audit Per Unit
@@ -2341,7 +2343,27 @@ const ReportModule = {
         columnStyles: {
           3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right' }, 6: { halign: 'right' },
           7: { halign: 'right' }, 8: { halign: 'right' }, 9: { halign: 'right' }, 10: { halign: 'right' },
-          11: { halign: 'right', fontStyle: 'bold' }, 12: { halign: 'right' }, 13: { halign: 'right' }, 14: { halign: 'center' }
+          11: { halign: 'right', fontStyle: 'bold' }, 12: { halign: 'right' }, 13: { halign: 'right' }, 14: { halign: 'center', fontStyle: 'bold' }
+        },
+        didParseCell: (data) => {
+          if (data.section !== 'body') return;
+          if (data.column.index === 0) {
+            data.cell.styles.fontStyle = 'bold';
+            data.cell.styles.textColor = [15, 23, 42];
+          }
+          if (data.column.index === 7) {
+            const num = parseFloat(String(data.cell.raw || '0'));
+            if (!isNaN(num) && num > 0) {
+              data.cell.styles.textColor = [190, 18, 60];
+              data.cell.styles.fontStyle = 'bold';
+            }
+          }
+          if ([11, 12, 13].includes(data.column.index)) {
+            const num = parseFloat(String(data.cell.raw || '0'));
+            if (!isNaN(num)) {
+              data.cell.styles.textColor = num >= APP_CONFIG.KPI_TARGET ? [4, 120, 87] : [190, 18, 60];
+            }
+          }
         }
       });
       curY = doc.lastAutoTable.finalY + 6;
@@ -2395,6 +2417,17 @@ const ReportModule = {
             0: { cellWidth: 18 }, 1: { cellWidth: 12 }, 2: { halign: 'right', cellWidth: 15 }, 3: { halign: 'right', cellWidth: 15 },
             4: { halign: 'right', cellWidth: 12 }, 5: { halign: 'right', cellWidth: 11 }, 6: { halign: 'right', cellWidth: 11 },
             7: { halign: 'right', cellWidth: 23 }, 8: { cellWidth: 26 }, 9: { cellWidth: 42 }
+          },
+          didParseCell: (data) => {
+            if (data.section !== 'body') return;
+            const rowBdRaw = String(data.row.raw?.[7] || '-').trim();
+            if (rowBdRaw !== '-' && rowBdRaw !== '') {
+              data.cell.styles.fillColor = [255, 241, 242];
+              if (data.column.index === 7) {
+                data.cell.styles.textColor = [190, 18, 60];
+                data.cell.styles.fontStyle = 'bold';
+              }
+            }
           }
         });
         curY = doc.lastAutoTable.finalY + 4;
@@ -2437,19 +2470,57 @@ const ReportModule = {
         body: openBody.length > 0 ? openBody : [['-', '-', '-', '-', '-', '-', 'Tidak ada tiket Open Breakdown (lintas bulan / belum RFU).']],
         theme: 'grid',
         styles: { fontSize: 6.8, cellPadding: 1.3 },
-        headStyles: { fillColor: [159, 18, 57], textColor: 255, fontStyle: 'bold' }
+        headStyles: { fillColor: [159, 18, 57], textColor: 255, fontStyle: 'bold' },
+        didParseCell: (data) => {
+          if (data.section === 'body' && [0, 3].includes(data.column.index) && String(data.cell.raw || '-') !== '-') {
+            data.cell.styles.textColor = [190, 18, 60];
+            data.cell.styles.fontStyle = 'bold';
+          }
+        }
       });
+      curY = doc.lastAutoTable.finalY + 5;
+
+      // Always render Electronic Verification Stamp at end of Audit Appendix PDF
+      const stampBody = `Dokumen ini diterbitkan dan diverifikasi secara elektronik melalui Machine Performance System (MPS) v3.0 - bagian dari ekosistem digital AP Systems oleh Adi Pranata - untuk ${author} pada ${stampDate}. Sah secara administratif tanpa memerlukan tanda tangan basah.`;
+      const stampLines = doc.splitTextToSize(stampBody, contentW - 34);
+      const stampBoxH = Math.max(15, stampLines.length * 3.8 + 8);
+      ensureSpace(stampBoxH + 4);
+
+      doc.setFillColor(236, 253, 245);
+      doc.setDrawColor(110, 231, 183);
+      doc.roundedRect(margin, curY, contentW, stampBoxH, 1.5, 1.5, 'FD');
+
+      doc.setFillColor(4, 120, 87);
+      doc.roundedRect(margin + 3, curY + 3, 26, 5.5, 1, 1, 'F');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(6.5);
+      doc.setTextColor(255, 255, 255);
+      doc.text('VERIFIED DIGITAL', margin + 16, curY + 6.7, { align: 'center' });
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.8);
+      doc.setTextColor(6, 78, 59);
+      doc.text('PENGESAHAN DOKUMEN ELEKTRONIK', margin + 32, curY + 6.5);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.4);
+      doc.setTextColor(51, 65, 85);
+      doc.text(stampLines, margin + 32, curY + 10.8);
 
       const totalPages = doc.internal.getNumberOfPages();
       for (let p = 1; p <= totalPages; p++) {
         doc.setPage(p);
         doc.setDrawColor(203, 213, 225);
-        doc.line(margin, pageH - 8, margin + contentW, pageH - 8);
+        doc.line(margin, pageH - 9, margin + contentW, pageH - 9);
         doc.setFont('helvetica', 'normal');
-        doc.setFontSize(6.6);
+        doc.setFontSize(6.8);
         doc.setTextColor(100, 116, 139);
-        doc.text('Generated automatically by AP Systems - MPS v3.0 | Monthly Audit Appendix', margin, pageH - 4.5);
-        doc.text(`Halaman ${p} dari ${totalPages}`, margin + contentW, pageH - 4.5, { align: 'right' });
+        doc.text(
+          'Generated automatically by MPS v3.0 (Machine Performance System) - An AP Systems Ecosystem | Digital Fleet Reliability & KPI Intelligence by Adi Pranata.',
+          margin,
+          pageH - 5
+        );
+        doc.text(`Halaman ${p} dari ${totalPages}`, margin + contentW, pageH - 5, { align: 'right' });
       }
 
       doc.save(`MPS_Monthly_Audit_Appendix_${d.site}_${d.startDate}_to_${d.endDate}.pdf`);

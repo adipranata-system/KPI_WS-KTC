@@ -2118,7 +2118,7 @@
               <div class="text-xs text-slate-800 space-y-0.5">
                 <div class="font-extrabold text-emerald-950 uppercase text-[11px]">Pengesahan Dokumen Elektronik</div>
                 <p id="rep-electronic-stamp-text" class="text-[11px] leading-relaxed text-slate-700">
-                  Dokumen ini diterbitkan dan diverifikasi secara elektronik melalui <strong>Machine Performance System (MPS) v3.0</strong> oleh <strong id="rep-stamp-author">-</strong> pada <strong id="rep-stamp-date">-</strong>. Sah secara administratif tanpa memerlukan tanda tangan basah.
+                  Dokumen ini diterbitkan dan diverifikasi secara elektronik melalui <strong>Machine Performance System (MPS) v3.0</strong> &mdash; bagian dari ekosistem digital <strong>AP Systems</strong> oleh <strong>Adi Pranata</strong> &mdash; untuk <strong id="rep-stamp-author">-</strong> pada <strong id="rep-stamp-date">-</strong>. Sah secara administratif tanpa memerlukan tanda tangan basah.
                 </p>
               </div>
             </div>
@@ -2150,7 +2150,7 @@
             <!-- Footer Kredit Sistem Digital Workshop -->
             <div class="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-500">
               <div>
-                Generated automatically by <strong class="text-slate-700">AP Systems &mdash; MPS v3.0 (Machine Performance System)</strong> &bull; Digital Fleet Reliability &amp; KPI Intelligence by <strong class="text-slate-700">Adi Pranata</strong>.
+                Generated automatically by <strong class="text-slate-700">MPS v3.0 (Machine Performance System)</strong> &bull; An <strong class="text-slate-700">AP Systems</strong> Ecosystem &bull; Digital Fleet Reliability &amp; KPI Intelligence by <strong class="text-slate-700">Adi Pranata</strong>.
               </div>
               <div class="font-semibold text-slate-600">
                 CONFIDENTIAL &bull; INTERNAL MANAGEMENT REPORT
@@ -2160,22 +2160,31 @@
         </div>
 
           <!-- Printable Preview Sheet: MONTHLY AUDIT APPENDIX (On-Demand) -->
-          <div id="rep-audit-appendix-sheet" class="hidden bg-white text-slate-900 rounded-xl shadow-md border border-slate-300 p-7 space-y-6">
-            <div class="border-b-2 border-slate-900 pb-4 flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <div class="text-[11px] font-bold tracking-widest uppercase text-indigo-700">PT. KTC COAL MINING &amp; ENERGY &bull; PLANT WORKSHOP</div>
-                <h2 class="text-lg font-extrabold text-slate-900 tracking-tight uppercase mt-0.5">
-                  LAMPIRAN AUDIT BULANAN PERFORMA &amp; LOG UNIT (MONTHLY AUDIT APPENDIX)
-                </h2>
-                <p class="text-xs text-slate-600 mt-0.5">
-                  Jejak Audit Kronologis Per Unit: Rekapitulasi HM/WH/BD, Log Harian &amp; Kejadian Breakdown, Mutasi Roster &amp; Open Backlog
-                </p>
+          <div id="rep-audit-appendix-sheet" class="hidden bg-white text-slate-900 rounded-xl shadow-md border border-slate-300 p-6 space-y-6">
+            <div class="flex flex-wrap items-start justify-between gap-4 border-b-2 border-slate-900 pb-4">
+              <div class="flex items-center gap-3.5">
+                <img src="logo-ktc.png" alt="PT. KTC Coal Mining &amp; Energy"
+                  onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+                  class="h-14 w-auto object-contain" />
+                <div class="hidden w-12 h-12 rounded-xl bg-slate-900 text-white font-extrabold flex items-center justify-center text-xs">
+                  KTC
+                </div>
+                <div>
+                  <div class="text-xs font-extrabold text-blue-700 tracking-wider uppercase">PT. KTC COAL MINING &amp; ENERGY</div>
+                  <h2 class="text-lg font-extrabold text-slate-900 tracking-tight uppercase leading-tight">
+                    LAMPIRAN AUDIT BULANAN PERFORMA &amp; LOG UNIT (MONTHLY AUDIT APPENDIX)
+                  </h2>
+                  <p class="text-[11px] text-slate-500">
+                    Jejak Audit Kronologis Per Unit: Rekapitulasi HM/WH/BD, Log Harian &amp; Kejadian Breakdown, Mutasi Roster &amp; Open Backlog
+                  </p>
+                </div>
               </div>
-              <div class="text-right text-[11px] space-y-0.5">
-                <div><span class="text-slate-500">Site / Filter:</span> <strong id="appx-doc-site">-</strong></div>
-                <div><span class="text-slate-500">Periode:</span> <strong id="appx-doc-period">-</strong></div>
-                <div><span class="text-slate-500">Dicetak Oleh:</span> <strong id="appx-doc-printed-by">-</strong></div>
-                <div><span class="text-slate-500">Tanggal Cetak:</span> <strong id="appx-doc-printed-at">-</strong></div>
+
+              <div class="text-right text-[11px] space-y-0.5 bg-slate-50 px-3.5 py-2 rounded-lg border border-slate-200">
+                <div><span class="text-slate-500 font-medium">Kategori Dokumen:</span> <strong class="text-blue-700">MONTHLY AUDIT APPENDIX</strong></div>
+                <div><span class="text-slate-500 font-medium">Site Operasional:</span> <strong id="appx-doc-site" class="text-slate-900">-</strong></div>
+                <div><span class="text-slate-500 font-medium">Periode Evaluasi:</span> <strong id="appx-doc-period" class="text-slate-900">-</strong></div>
+                <div><span class="text-slate-500 font-medium">Dicetak Oleh:</span> <strong id="appx-doc-printed-by" class="text-slate-900">-</strong> (<span id="appx-doc-printed-at">-</span>)</div>
               </div>
             </div>
 
@@ -2266,6 +2275,29 @@
                 </table>
               </div>
             </div>
+
+            <!-- Stempel Pengesahan Elektronik (Selalu Tampil) -->
+            <div id="appx-electronic-stamp-box" class="p-3.5 rounded-lg bg-emerald-50/70 border border-emerald-300 flex items-start gap-3">
+              <div class="px-2.5 py-1 rounded bg-emerald-700 text-white text-[10px] font-extrabold uppercase tracking-wider shrink-0 mt-0.5">
+                VERIFIED DIGITAL
+              </div>
+              <div class="text-xs text-slate-800 space-y-0.5">
+                <div class="font-extrabold text-emerald-950 uppercase text-[11px]">Pengesahan Dokumen Elektronik</div>
+                <p class="text-[11px] leading-relaxed text-slate-700">
+                  Dokumen ini diterbitkan dan diverifikasi secara elektronik melalui <strong>Machine Performance System (MPS) v3.0</strong> &mdash; bagian dari ekosistem digital <strong>AP Systems</strong> oleh <strong>Adi Pranata</strong> &mdash; untuk <strong id="appx-stamp-author">-</strong> pada <strong id="appx-stamp-date">-</strong>. Sah secara administratif tanpa memerlukan tanda tangan basah.
+                </p>
+              </div>
+            </div>
+
+            <!-- Footer Kredit Sistem Digital Workshop (Seragam) -->
+            <div class="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-500">
+              <div>
+                Generated automatically by <strong class="text-slate-700">MPS v3.0 (Machine Performance System)</strong> &bull; An <strong class="text-slate-700">AP Systems</strong> Ecosystem &bull; Digital Fleet Reliability &amp; KPI Intelligence by <strong class="text-slate-700">Adi Pranata</strong>.
+              </div>
+              <div class="font-semibold text-slate-600">
+                CONFIDENTIAL &bull; INTERNAL MANAGEMENT REPORT
+              </div>
+            </div>
           </div>
       </section>
     </main>
@@ -2295,6 +2327,6 @@
   <script src="upload_breakdown.js?v=1"></script>
   <script src="daily_hm.js?v=1"></script>
   <script src="unit_population.js?v=1"></script>
-  <script src="report-pdf.js?v=27"></script>
+  <script src="report-pdf.js?v=28"></script>
 </body>
 </html>
