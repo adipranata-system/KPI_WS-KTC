@@ -731,7 +731,11 @@ const PopulationModule = {
       btn.textContent = 'Saving Roster...';
     }
 
-    const payloadUnits = this.rosterUnits.map((u) => ({
+    const unitsToSave = (this.isMaterialized && !forceSave && changedUnits.length > 0)
+      ? changedUnits
+      : this.rosterUnits;
+
+    const payloadUnits = unitsToSave.map((u) => ({
       unitId: u.unitId,
       status: u.status,
       shiftPattern: u.shiftPattern || '2_SHIFT',
