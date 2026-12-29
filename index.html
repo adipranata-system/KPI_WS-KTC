@@ -41,7 +41,7 @@
       font-family: 'Inter', sans-serif;
     }
 
-    /* Dark Mode Global Surface & Control Overrides (excludes #pdf-printable-sheet) */
+    /* Dark Mode Global Surface & Control Overrides (excludes #pdf-printable-sheet & #rep-audit-appendix-sheet) */
     html.dark {
       color-scheme: dark;
     }
@@ -49,138 +49,139 @@
       background-color: #0f172a;
       color: #e2e8f0;
     }
-    html.dark .bg-white:not(#pdf-printable-sheet):not(#pdf-printable-sheet *) {
+    html.dark .bg-white:not(#pdf-printable-sheet):not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet):not(#rep-audit-appendix-sheet *) {
       background-color: #1e293b !important;
     }
-    html.dark .bg-slate-50:not(#pdf-printable-sheet):not(#pdf-printable-sheet *) {
+    html.dark .bg-slate-50:not(#pdf-printable-sheet):not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet):not(#rep-audit-appendix-sheet *) {
       background-color: #0f172a !important;
     }
-    html.dark .bg-slate-100:not(#pdf-printable-sheet):not(#pdf-printable-sheet *) {
+    html.dark .bg-slate-100:not(#pdf-printable-sheet):not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet):not(#rep-audit-appendix-sheet *) {
       background-color: #1e293b !important;
     }
-    html.dark .text-slate-900:not(#pdf-printable-sheet):not(#pdf-printable-sheet *) {
+    html.dark .text-slate-900:not(#pdf-printable-sheet):not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet):not(#rep-audit-appendix-sheet *) {
       color: #f8fafc !important;
     }
-    html.dark .text-slate-800:not(#pdf-printable-sheet):not(#pdf-printable-sheet *) {
+    html.dark .text-slate-800:not(#pdf-printable-sheet):not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet):not(#rep-audit-appendix-sheet *) {
       color: #e2e8f0 !important;
     }
-    html.dark .text-slate-700:not(#pdf-printable-sheet):not(#pdf-printable-sheet *) {
+    html.dark .text-slate-700:not(#pdf-printable-sheet):not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet):not(#rep-audit-appendix-sheet *) {
       color: #cbd5e1 !important;
     }
-    html.dark .text-slate-600:not(#pdf-printable-sheet):not(#pdf-printable-sheet *) {
+    html.dark .text-slate-600:not(#pdf-printable-sheet):not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet):not(#rep-audit-appendix-sheet *) {
       color: #94a3b8 !important;
     }
-    html.dark .border-slate-200:not(#pdf-printable-sheet):not(#pdf-printable-sheet *),
-    html.dark .border-slate-100:not(#pdf-printable-sheet):not(#pdf-printable-sheet *),
-    html.dark .border-slate-300:not(#pdf-printable-sheet):not(#pdf-printable-sheet *) {
+    html.dark .border-slate-200:not(#pdf-printable-sheet):not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet):not(#rep-audit-appendix-sheet *),
+    html.dark .border-slate-100:not(#pdf-printable-sheet):not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet):not(#rep-audit-appendix-sheet *),
+    html.dark .border-slate-300:not(#pdf-printable-sheet):not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet):not(#rep-audit-appendix-sheet *) {
       border-color: #334155 !important;
     }
-    html.dark input:not(#pdf-printable-sheet *):not([type="checkbox"]):not([type="radio"]),
-    html.dark select:not(#pdf-printable-sheet *):not(#global-site-selector),
-    html.dark textarea:not(#pdf-printable-sheet *) {
+    html.dark input:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *):not([type="checkbox"]):not([type="radio"]),
+    html.dark select:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *):not(#global-site-selector),
+    html.dark textarea:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *) {
       background-color: #0f172a !important;
       color: #f1f5f9 !important;
       border-color: #475569 !important;
     }
-    html.dark tr:not(#pdf-printable-sheet *):hover {
+    html.dark tr:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *):hover {
       background-color: rgba(51, 65, 85, 0.45) !important;
     }
-    html.dark .bg-amber-50\/70:not(#pdf-printable-sheet *),
-    html.dark .bg-amber-50:not(#pdf-printable-sheet *),
-    html.dark .bg-amber-50\/90:not(#pdf-printable-sheet *),
-    html.dark .bg-amber-50\/80:not(#pdf-printable-sheet *),
-    html.dark .bg-amber-50\/30:not(#pdf-printable-sheet *),
-    html.dark .bg-amber-100:not(#pdf-printable-sheet *),
-    html.dark .bg-amber-200:not(#pdf-printable-sheet *) {
+    html.dark .bg-amber-50\/70:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *),
+    html.dark .bg-amber-50:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *),
+    html.dark .bg-amber-50\/90:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *),
+    html.dark .bg-amber-50\/80:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *),
+    html.dark .bg-amber-50\/30:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *),
+    html.dark .bg-amber-100:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *),
+    html.dark .bg-amber-200:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *) {
       background-color: rgba(120, 53, 15, 0.35) !important;
     }
-    html.dark .bg-indigo-50:not(#pdf-printable-sheet *),
-    html.dark .bg-indigo-50\/90:not(#pdf-printable-sheet *),
-    html.dark .bg-indigo-100:not(#pdf-printable-sheet *),
-    html.dark .bg-indigo-200:not(#pdf-printable-sheet *) {
+    html.dark .bg-indigo-50:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *),
+    html.dark .bg-indigo-50\/90:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *),
+    html.dark .bg-indigo-100:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *),
+    html.dark .bg-indigo-200:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *) {
       background-color: rgba(49, 46, 129, 0.42) !important;
     }
-    html.dark .bg-blue-50:not(#pdf-printable-sheet *),
-    html.dark .bg-blue-50\/70:not(#pdf-printable-sheet *),
-    html.dark .bg-blue-50\/60:not(#pdf-printable-sheet *),
-    html.dark .bg-blue-50\/30:not(#pdf-printable-sheet *),
-    html.dark .bg-blue-100:not(#pdf-printable-sheet *) {
+    html.dark .bg-blue-50:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *),
+    html.dark .bg-blue-50\/70:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *),
+    html.dark .bg-blue-50\/60:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *),
+    html.dark .bg-blue-50\/30:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *),
+    html.dark .bg-blue-100:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *) {
       background-color: rgba(30, 58, 138, 0.35) !important;
     }
-    html.dark .bg-rose-50\/70:not(#pdf-printable-sheet *),
-    html.dark .bg-rose-50:not(#pdf-printable-sheet *),
-    html.dark .bg-rose-100:not(#pdf-printable-sheet *) {
+    html.dark .bg-rose-50\/70:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *),
+    html.dark .bg-rose-50:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *),
+    html.dark .bg-rose-100:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *) {
       background-color: rgba(136, 19, 55, 0.35) !important;
     }
-    html.dark .bg-emerald-50\/70:not(#pdf-printable-sheet *),
-    html.dark .bg-emerald-50:not(#pdf-printable-sheet *),
-    html.dark .bg-emerald-50\/40:not(#pdf-printable-sheet *),
-    html.dark .bg-emerald-100:not(#pdf-printable-sheet *) {
+    html.dark .bg-emerald-50\/70:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *),
+    html.dark .bg-emerald-50:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *),
+    html.dark .bg-emerald-50\/40:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *),
+    html.dark .bg-emerald-100:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *) {
       background-color: rgba(6, 78, 59, 0.35) !important;
     }
-    html.dark .bg-sky-50:not(#pdf-printable-sheet *),
-    html.dark .bg-sky-50\/70:not(#pdf-printable-sheet *) {
+    html.dark .bg-sky-50:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *),
+    html.dark .bg-sky-50\/70:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *) {
       background-color: rgba(12, 74, 110, 0.35) !important;
     }
-    html.dark .text-sky-800:not(#pdf-printable-sheet *),
-    html.dark .text-sky-700:not(#pdf-printable-sheet *) {
+    html.dark .text-sky-800:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *),
+    html.dark .text-sky-700:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *) {
       color: #7dd3fc !important;
     }
-    html.dark button:disabled:not(#pdf-printable-sheet *) {
+    html.dark button:disabled:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *) {
       background-color: #334155 !important;
       color: #94a3b8 !important;
       border-color: #475569 !important;
     }
-    html.dark .bg-teal-100:not(#pdf-printable-sheet *) {
+    html.dark .bg-teal-100:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *) {
       background-color: rgba(19, 78, 74, 0.4) !important;
     }
-    html.dark .bg-cyan-100:not(#pdf-printable-sheet *) {
+    html.dark .bg-cyan-100:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *) {
       background-color: rgba(22, 78, 99, 0.4) !important;
     }
-    html.dark .bg-purple-100:not(#pdf-printable-sheet *) {
+    html.dark .bg-purple-100:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *) {
       background-color: rgba(88, 28, 135, 0.4) !important;
     }
-    html.dark .bg-slate-200:not(#pdf-printable-sheet *) {
+    html.dark .bg-slate-200:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *) {
       background-color: #334155 !important;
     }
-    html.dark .bg-slate-50\/70:not(#pdf-printable-sheet *) {
+    html.dark .bg-slate-50\/70:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *) {
       background-color: rgba(15, 23, 42, 0.75) !important;
     }
-    html.dark .text-blue-900:not(#pdf-printable-sheet *),
-    html.dark .text-blue-800:not(#pdf-printable-sheet *),
-    html.dark .text-blue-700:not(#pdf-printable-sheet *) {
+    html.dark .text-blue-900:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *),
+    html.dark .text-blue-800:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *),
+    html.dark .text-blue-700:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *) {
       color: #93c5fd !important;
     }
-    html.dark .text-amber-950:not(#pdf-printable-sheet *),
-    html.dark .text-amber-900:not(#pdf-printable-sheet *),
-    html.dark .text-amber-800:not(#pdf-printable-sheet *) {
+    html.dark .text-amber-950:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *),
+    html.dark .text-amber-900:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *),
+    html.dark .text-amber-800:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *) {
       color: #fcd34d !important;
     }
-    html.dark .text-rose-950:not(#pdf-printable-sheet *),
-    html.dark .text-rose-900:not(#pdf-printable-sheet *),
-    html.dark .text-rose-800:not(#pdf-printable-sheet *),
-    html.dark .text-rose-700:not(#pdf-printable-sheet *) {
+    html.dark .text-rose-950:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *),
+    html.dark .text-rose-900:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *),
+    html.dark .text-rose-800:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *),
+    html.dark .text-rose-700:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *) {
       color: #fda4af !important;
     }
-    html.dark .text-emerald-800:not(#pdf-printable-sheet *),
-    html.dark .text-emerald-700:not(#pdf-printable-sheet *) {
+    html.dark .text-emerald-800:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *),
+    html.dark .text-emerald-700:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *) {
       color: #6ee7b7 !important;
     }
-    html.dark .text-indigo-950:not(#pdf-printable-sheet *),
-    html.dark .text-indigo-900:not(#pdf-printable-sheet *),
-    html.dark .text-indigo-800:not(#pdf-printable-sheet *),
-    html.dark .text-indigo-700:not(#pdf-printable-sheet *) {
+    html.dark .text-indigo-950:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *),
+    html.dark .text-indigo-900:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *),
+    html.dark .text-indigo-800:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *),
+    html.dark .text-indigo-700:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *) {
       color: #a5b4fc !important;
     }
-    html.dark .text-teal-800:not(#pdf-printable-sheet *),
-    html.dark .text-teal-700:not(#pdf-printable-sheet *) {
+    html.dark .text-teal-800:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *),
+    html.dark .text-teal-700:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *) {
       color: #5eead4 !important;
     }
-    html.dark .text-cyan-800:not(#pdf-printable-sheet *),
-    html.dark .text-purple-800:not(#pdf-printable-sheet *) {
+    html.dark .text-cyan-800:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *),
+    html.dark .text-purple-800:not(#pdf-printable-sheet *):not(#rep-audit-appendix-sheet *) {
       color: #e9d5ff !important;
     }
-    html.dark #pdf-printable-sheet {
+    html.dark #pdf-printable-sheet,
+    html.dark #rep-audit-appendix-sheet {
       background-color: #ffffff !important;
       color: #1e293b !important;
     }
