@@ -1546,7 +1546,7 @@
             <div>
               <h2 class="text-base font-bold text-slate-800">Executive PDF Report Generator (A4 Landscape)</h2>
               <p class="text-xs text-slate-500 mt-0.5">
-                Select <strong>Weekly Operational Report (Tactical)</strong> or <strong>Monthly Management Detail Report (Comprehensive)</strong> &mdash; generates a structured Indonesian PDF report.
+                Select <strong>Weekly Operational Report</strong>, <strong>Monthly Executive Recap</strong>, or <strong>Monthly Audit Appendix</strong> &mdash; generates a structured Indonesian PDF report.
               </p>
             </div>
 
@@ -1566,12 +1566,12 @@
             </div>
           </div>
 
-          <!-- Report Type Selector: Weekly vs Monthly Management Detail -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <!-- Report Type Selector: Weekly vs Monthly Executive Recap vs Monthly Audit Appendix -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
             <button type="button" id="btn-mode-weekly" onclick="ReportModule.setReportType('WEEKLY')"
               class="text-left p-3.5 rounded-xl border-2 border-slate-200 bg-slate-50 hover:border-blue-400 transition">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-extrabold uppercase text-slate-800">1. Weekly Operational Report (Tactical)</span>
+                <span class="text-xs font-extrabold uppercase text-slate-800">1. Weekly Operational Report</span>
                 <span id="badge-mode-weekly" class="px-2 py-0.5 text-[10px] font-bold rounded bg-slate-200 text-slate-600">Tactical Focus</span>
               </div>
               <p class="text-[11px] text-slate-500 mt-1">
@@ -1582,11 +1582,22 @@
             <button type="button" id="btn-mode-monthly" onclick="ReportModule.setReportType('MONTHLY')"
               class="text-left p-3.5 rounded-xl border-2 border-blue-600 bg-blue-50/60 transition">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-extrabold uppercase text-blue-900">2. Monthly Management Detail Report (Comprehensive)</span>
-                <span id="badge-mode-monthly" class="px-2 py-0.5 text-[10px] font-bold rounded bg-blue-600 text-white">Active &bull; Full Audit</span>
+                <span class="text-xs font-extrabold uppercase text-blue-900">2. Monthly Executive Recap</span>
+                <span id="badge-mode-monthly" class="px-2 py-0.5 text-[10px] font-bold rounded bg-blue-600 text-white">Active &bull; Full Recap</span>
               </div>
               <p class="text-[11px] text-slate-600 mt-1">
-                Structured Executive Paper (Chapters I&ndash;IV): Target Gap Analysis, Time Distribution, Component Pareto Contribution, Full Fleet Audit, and Strategic Action Plan.
+                Structured Executive Paper (Chapters I&ndash;IV): Target Gap Analysis, Time Distribution, Component Pareto (Hours &amp; Freq), PICA Table, and Fleet Audit.
+              </p>
+            </button>
+
+            <button type="button" id="btn-mode-appendix" onclick="ReportModule.setReportType('AUDIT_APPENDIX')"
+              class="planner-only-menu text-left p-3.5 rounded-xl border-2 border-slate-200 bg-slate-50 hover:border-indigo-400 transition">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold uppercase text-slate-800">3. Monthly Audit Appendix</span>
+                <span id="badge-mode-appendix" class="px-2 py-0.5 text-[10px] font-bold rounded bg-slate-200 text-slate-600">Unit Trace</span>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-1">
+                On-demand unit-level audit trail (Superadmin &amp; Planner): Per-unit summary, chronological HM/WH/BD trace, roster mutations &amp; open carry-over backlog.
               </p>
             </button>
           </div>
@@ -1614,6 +1625,13 @@
                 <select id="rep-filter-model" onchange="ReportModule.markStale()"
                   class="px-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-blue-500">
                   <option value="ALL">All Unit Models</option>
+                </select>
+              </div>
+              <div id="rep-unit-filter-wrap" class="hidden">
+                <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Unit ID (Optional)</label>
+                <select id="rep-filter-unit" onchange="ReportModule.markStale()"
+                  class="px-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-blue-500">
+                  <option value="ALL">All Units</option>
                 </select>
               </div>
               <button type="button" id="btn-load-report" onclick="ReportModule.load()"
@@ -1890,6 +1908,7 @@
                   <tr class="bg-slate-50 border-b border-slate-300 text-[10px] uppercase text-slate-600">
                     <th class="px-2.5 py-1.5 w-14">Rank</th>
                     <th class="px-2.5 py-1.5">Kelompok Komponen</th>
+                    <th class="px-2.5 py-1.5 text-right">Freq</th>
                     <th class="px-2.5 py-1.5 text-right">Total Jam BD Unscheduled</th>
                     <th class="px-2.5 py-1.5 text-right">Kontribusi (%)</th>
                     <th class="px-2.5 py-1.5 text-right">Kumulatif (%)</th>
@@ -2070,9 +2089,21 @@
               <p id="rep-bab4-text" class="text-xs leading-relaxed text-slate-800">Memuat kesimpulan bulanan manajemen...</p>
             </div>
 
-            <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-300 space-y-2">
-              <div id="rep-action-plan-title" class="text-[11px] font-extrabold text-slate-800 uppercase">4.2 Rencana Tindak Lanjut Teknis (Action Plan):</div>
-              <ul id="rep-recommendations-list" class="list-disc list-inside text-xs text-slate-700 space-y-1"></ul>
+            <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-300 space-y-2.5">
+              <div id="rep-action-plan-title" class="text-[11px] font-extrabold text-slate-800 uppercase">4.2 Rencana Tindak Lanjut Teknis (PICA Ringkas):</div>
+              <div id="rep-pica-table-wrap" class="border border-slate-300 rounded-lg overflow-hidden bg-white">
+                <table class="w-full text-left border-collapse text-[11px]">
+                  <thead>
+                    <tr class="bg-slate-100 border-b border-slate-300 text-[10px] uppercase text-slate-600">
+                      <th class="px-2.5 py-1.5 w-1/3">Problem (Identifikasi Masalah)</th>
+                      <th class="px-2.5 py-1.5 w-1/4">Impact (Dampak Operasional)</th>
+                      <th class="px-2.5 py-1.5">Corrective Action (Tindak Lanjut)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="rep-tbody-pica"></tbody>
+                </table>
+              </div>
+              <ul id="rep-recommendations-list" class="hidden list-disc list-inside text-xs text-slate-700 space-y-1"></ul>
               <div id="rep-notes-box" class="hidden pt-2 border-t border-slate-200 text-xs text-slate-800">
                 <strong>Catatan Lapangan Khusus:</strong> <span id="rep-notes-text"></span>
               </div>
@@ -2125,6 +2156,115 @@
               </div>
             </div>
           </div>
+
+          <!-- Printable Preview Sheet: MONTHLY AUDIT APPENDIX (On-Demand) -->
+          <div id="rep-audit-appendix-sheet" class="hidden bg-white text-slate-900 rounded-xl shadow-md border border-slate-300 p-7 space-y-6">
+            <div class="border-b-2 border-slate-900 pb-4 flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <div class="text-[11px] font-bold tracking-widest uppercase text-indigo-700">PT. KTC COAL MINING &amp; ENERGY &bull; PLANT WORKSHOP</div>
+                <h2 class="text-lg font-extrabold text-slate-900 tracking-tight uppercase mt-0.5">
+                  LAMPIRAN AUDIT BULANAN PERFORMA &amp; LOG UNIT (MONTHLY AUDIT APPENDIX)
+                </h2>
+                <p class="text-xs text-slate-600 mt-0.5">
+                  Jejak Audit Kronologis Per Unit: Rekapitulasi HM/WH/BD, Log Harian &amp; Kejadian Breakdown, Mutasi Roster &amp; Open Backlog
+                </p>
+              </div>
+              <div class="text-right text-[11px] space-y-0.5">
+                <div><span class="text-slate-500">Site / Filter:</span> <strong id="appx-doc-site">-</strong></div>
+                <div><span class="text-slate-500">Periode:</span> <strong id="appx-doc-period">-</strong></div>
+                <div><span class="text-slate-500">Dicetak Oleh:</span> <strong id="appx-doc-printed-by">-</strong></div>
+                <div><span class="text-slate-500">Tanggal Cetak:</span> <strong id="appx-doc-printed-at">-</strong></div>
+              </div>
+            </div>
+
+            <!-- Bagian 1: Rekapitulasi Audit Per Unit -->
+            <div class="border border-slate-300 rounded-lg overflow-hidden">
+              <div class="px-3 py-1.5 bg-slate-100 border-b border-slate-300 flex items-center justify-between">
+                <span class="text-[11px] font-extrabold text-slate-800 uppercase">Bagian 1. Rekapitulasi Audit Per Unit</span>
+                <span id="appx-summary-badge" class="text-[10px] font-bold text-slate-600">0 Unit</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-[10px]">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-300 text-[9px] uppercase text-slate-600">
+                      <th class="px-2 py-1.5">Unit ID</th>
+                      <th class="px-2 py-1.5">Model &amp; Category</th>
+                      <th class="px-2 py-1.5">Roster / Shift</th>
+                      <th class="px-2 py-1.5 text-right">HM Awal</th>
+                      <th class="px-2 py-1.5 text-right">HM Akhir</th>
+                      <th class="px-2 py-1.5 text-right">Cal Hrs</th>
+                      <th class="px-2 py-1.5 text-right">WH</th>
+                      <th class="px-2 py-1.5 text-right">BD Unsch (Freq)</th>
+                      <th class="px-2 py-1.5 text-right">BD Sch</th>
+                      <th class="px-2 py-1.5 text-right">Rain</th>
+                      <th class="px-2 py-1.5 text-right">Standby</th>
+                      <th class="px-2 py-1.5 text-right">PA (%)</th>
+                      <th class="px-2 py-1.5 text-right">MA (%)</th>
+                      <th class="px-2 py-1.5 text-right">UA (%)</th>
+                      <th class="px-2 py-1.5 text-center">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="appx-tbody-summary"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Bagian 2: Jejak Audit Harian & Kejadian Per Unit -->
+            <div class="space-y-3">
+              <div class="flex items-center justify-between border-b border-slate-300 pb-1">
+                <span class="text-xs font-extrabold text-slate-900 uppercase">Bagian 2. Jejak Audit Harian &amp; Kejadian Per Unit (Unit ID &rarr; Tanggal &rarr; Shift/Waktu)</span>
+                <span id="appx-trace-badge" class="text-[10px] font-bold text-slate-600">0 Unit</span>
+              </div>
+              <div id="appx-traces-container" class="space-y-4"></div>
+            </div>
+
+            <!-- Bagian 3: Lampiran Mutasi Roster & Open Breakdown Lintas Bulan -->
+            <div class="space-y-4">
+              <h3 class="text-xs font-extrabold text-slate-900 uppercase border-b border-slate-300 pb-1">
+                Bagian 3. Lampiran Mutasi Roster &amp; Open Breakdown Lintas Bulan
+              </h3>
+
+              <div class="border border-slate-300 rounded-lg overflow-hidden">
+                <div class="px-3 py-1.5 bg-amber-50 border-b border-slate-300 flex items-center justify-between">
+                  <span class="text-[11px] font-extrabold text-amber-900 uppercase">3.1 Log Mutasi Status Armada (unit_mutation_logs)</span>
+                  <span id="appx-mutation-badge" class="text-[10px] font-bold text-amber-800">0 Mutasi</span>
+                </div>
+                <table class="w-full text-left border-collapse text-[10px]">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-300 text-[9px] uppercase text-slate-600">
+                      <th class="px-2 py-1.5">Waktu</th>
+                      <th class="px-2 py-1.5">Unit ID</th>
+                      <th class="px-2 py-1.5">Jenis Mutasi</th>
+                      <th class="px-2 py-1.5">Oleh</th>
+                      <th class="px-2 py-1.5">Keterangan Teknis</th>
+                    </tr>
+                  </thead>
+                  <tbody id="appx-tbody-mutations"></tbody>
+                </table>
+              </div>
+
+              <div class="border border-slate-300 rounded-lg overflow-hidden">
+                <div class="px-3 py-1.5 bg-rose-50 border-b border-slate-300 flex items-center justify-between">
+                  <span class="text-[11px] font-extrabold text-rose-900 uppercase">3.2 Daftar Tiket Open Breakdown (Belum Ready / Lintas Bulan)</span>
+                  <span id="appx-openbd-badge" class="text-[10px] font-bold text-rose-700">0 Tiket</span>
+                </div>
+                <table class="w-full text-left border-collapse text-[10px]">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-300 text-[9px] uppercase text-slate-600">
+                      <th class="px-2 py-1.5">Unit ID</th>
+                      <th class="px-2 py-1.5">Model</th>
+                      <th class="px-2 py-1.5">Waktu Masuk Awal</th>
+                      <th class="px-2 py-1.5 text-right">Akumulasi Down</th>
+                      <th class="px-2 py-1.5">Code</th>
+                      <th class="px-2 py-1.5">Lokasi</th>
+                      <th class="px-2 py-1.5">Keterangan Kerusakan (Problem)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="appx-tbody-openbd"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
     </main>
@@ -2154,6 +2294,6 @@
   <script src="upload_breakdown.js?v=1"></script>
   <script src="daily_hm.js?v=1"></script>
   <script src="unit_population.js?v=1"></script>
-  <script src="report-pdf.js?v=25"></script>
+  <script src="report-pdf.js?v=26"></script>
 </body>
 </html>

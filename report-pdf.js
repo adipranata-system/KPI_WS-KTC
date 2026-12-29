@@ -12,9 +12,10 @@
  *    - PDF Report Content: Formal Indonesian Paper (BAB I - IV)
  * ============================================================================ */
 const ReportModule = {
-  reportType: 'MONTHLY', // 'WEEKLY' | 'MONTHLY'
+  reportType: 'MONTHLY', // 'WEEKLY' | 'MONTHLY' | 'AUDIT_APPENDIX'
   includeSignatureBlock: false, // Default: false (Electronic Verification Stamp)
   kpiData: null,
+  auditAppendixData: null,
   loadedMeta: null,
   analysisData: {
     source: 'SMART_ENGINE',
@@ -39,7 +40,21 @@ const ReportModule = {
     if (monthPicker && !monthPicker.value && startInput?.value) {
       monthPicker.value = startInput.value.slice(0, 7);
     }
+    this.populateUnitFilterOptions();
     this.toggleSignatureBlock(Boolean(chkSign?.checked));
+  },
+
+  populateUnitFilterOptions() {
+    const sel = document.getElementById('rep-filter-unit');
+    if (!sel) return;
+    const prev = sel.value || 'ALL';
+    const units = (typeof AuthModule !== 'undefined' && AuthModule.masterData && Array.isArray(AuthModule.masterData.allSiteUnits))
+      ? AuthModule.masterData.allSiteUnits
+      : [];
+    const sorted = [...units].sort((a, b) => String(a.unitId || '').localeCompare(String(b.unitId || '')));
+    sel.innerHTML = `<option value="ALL">All Units (${sorted.length})</option>` +
+      sorted.map((u) => `<option value="${escapeHtml(u.unitId)}">${escapeHtml(u.unitId)} - ${escapeHtml(u.model || '')}</option>`).join('');
+    if ([...sel.options].some((o) => o.value === prev)) sel.value = prev;
   },
 
   toggleSignatureBlock(checked) {
@@ -65,8 +80,10 @@ const ReportModule = {
 
   resetPreview() {
     this.kpiData = null;
+    this.auditAppendixData = null;
     this.loadedMeta = null;
     document.getElementById('pdf-printable-sheet')?.classList.add('hidden');
+    document.getElementById('rep-audit-appendix-sheet')?.classList.add('hidden');
     document.getElementById('rep-empty-placeholder')?.classList.remove('hidden');
 
     const btnAi = document.getElementById('btn-report-ai');
@@ -154,32 +171,63 @@ const ReportModule = {
   },
 
   setReportType(type) {
-    this.reportType = type === 'WEEKLY' ? 'WEEKLY' : 'MONTHLY';
+    if (type === 'AUDIT_APPENDIX') {
+      const session = typeof getUserSession === 'function' ? getUserSession() : null;
+      const lvl = String(session?.roleLevel || session?.role || '').toUpperCase();
+      if (!lvl.includes('SUPERADMIN') && !lvl.includes('SUPER_ADMIN') && !lvl.includes('PLANNER')) {
+        showToast('Monthly Audit Appendix hanya dapat diakses oleh Superadmin & Planner.', 'warning');
+        return;
+      }
+      this.reportType = 'AUDIT_APPENDIX';
+    } else {
+      this.reportType = type === 'WEEKLY' ? 'WEEKLY' : 'MONTHLY';
+    }
 
     const btnWeekly = document.getElementById('btn-mode-weekly');
     const badgeWeekly = document.getElementById('badge-mode-weekly');
     const btnMonthly = document.getElementById('btn-mode-monthly');
     const badgeMonthly = document.getElementById('badge-mode-monthly');
+    const btnAppendix = document.getElementById('btn-mode-appendix');
+    const badgeAppendix = document.getElementById('badge-mode-appendix');
+    const unitWrap = document.getElementById('rep-unit-filter-wrap');
+
+    const activeCls = 'text-left p-3.5 rounded-xl border-2 border-blue-600 bg-blue-50/60 transition';
+    const inactiveCls = 'text-left p-3.5 rounded-xl border-2 border-slate-200 bg-slate-50 hover:border-blue-400 transition';
+    const activeBadgeCls = 'px-2 py-0.5 text-[10px] font-bold rounded bg-blue-600 text-white';
+    const inactiveBadgeCls = 'px-2 py-0.5 text-[10px] font-bold rounded bg-slate-200 text-slate-600';
+
+    if (btnWeekly && badgeWeekly) {
+      btnWeekly.className = this.reportType === 'WEEKLY' ? activeCls : inactiveCls;
+      badgeWeekly.className = this.reportType === 'WEEKLY' ? activeBadgeCls : inactiveBadgeCls;
+      badgeWeekly.textContent = this.reportType === 'WEEKLY' ? 'Active • Tactical Focus' : 'Tactical Focus';
+    }
+    if (btnMonthly && badgeMonthly) {
+      btnMonthly.className = this.reportType === 'MONTHLY' ? activeCls : inactiveCls;
+      badgeMonthly.className = this.reportType === 'MONTHLY' ? activeBadgeCls : inactiveBadgeCls;
+      badgeMonthly.textContent = this.reportType === 'MONTHLY' ? 'Active • Full Recap' : 'Full Recap';
+    }
+    if (btnAppendix && badgeAppendix) {
+      btnAppendix.className = this.reportType === 'AUDIT_APPENDIX'
+        ? 'planner-only-menu text-left p-3.5 rounded-xl border-2 border-indigo-600 bg-indigo-50/60 transition'
+        : 'planner-only-menu text-left p-3.5 rounded-xl border-2 border-slate-200 bg-slate-50 hover:border-indigo-400 transition';
+      badgeAppendix.className = this.reportType === 'AUDIT_APPENDIX'
+        ? 'px-2 py-0.5 text-[10px] font-bold rounded bg-indigo-600 text-white'
+        : inactiveBadgeCls;
+      badgeAppendix.textContent = this.reportType === 'AUDIT_APPENDIX' ? 'Active • Unit Trace' : 'Unit Trace';
+    }
+
+    if (unitWrap) {
+      if (this.reportType === 'AUDIT_APPENDIX') {
+        unitWrap.classList.remove('hidden');
+        this.populateUnitFilterOptions();
+      } else {
+        unitWrap.classList.add('hidden');
+      }
+    }
 
     if (this.reportType === 'WEEKLY') {
-      btnWeekly.className = 'text-left p-3.5 rounded-xl border-2 border-blue-600 bg-blue-50/60 transition';
-      badgeWeekly.className = 'px-2 py-0.5 text-[10px] font-bold rounded bg-blue-600 text-white';
-      badgeWeekly.textContent = 'Active • Tactical Focus';
-
-      btnMonthly.className = 'text-left p-3.5 rounded-xl border-2 border-slate-200 bg-slate-50 hover:border-blue-400 transition';
-      badgeMonthly.className = 'px-2 py-0.5 text-[10px] font-bold rounded bg-slate-200 text-slate-600';
-      badgeMonthly.textContent = 'Full Audit';
-
       this.applyDatePreset('LAST_7', false);
     } else {
-      btnMonthly.className = 'text-left p-3.5 rounded-xl border-2 border-blue-600 bg-blue-50/60 transition';
-      badgeMonthly.className = 'px-2 py-0.5 text-[10px] font-bold rounded bg-blue-600 text-white';
-      badgeMonthly.textContent = 'Active • Full Audit';
-
-      btnWeekly.className = 'text-left p-3.5 rounded-xl border-2 border-slate-200 bg-slate-50 hover:border-blue-400 transition';
-      badgeWeekly.className = 'px-2 py-0.5 text-[10px] font-bold rounded bg-slate-200 text-slate-600';
-      badgeWeekly.textContent = 'Tactical Focus';
-
       this.applyDatePreset('MTD', false);
     }
 
@@ -237,6 +285,7 @@ const ReportModule = {
     const startDate = document.getElementById('rep-start-date')?.value;
     const endDate = document.getElementById('rep-end-date')?.value;
     const model = document.getElementById('rep-filter-model')?.value || 'ALL';
+    const unitId = document.getElementById('rep-filter-unit')?.value || 'ALL';
     const statusMsg = document.getElementById('rep-status-msg');
     const btnLoad = document.getElementById('btn-load-report');
     if (!startDate || !endDate) return;
@@ -246,8 +295,56 @@ const ReportModule = {
       btnLoad.textContent = 'Loading...';
     }
     if (statusMsg) {
-      statusMsg.textContent = 'Loading report dataset...';
+      statusMsg.textContent = this.reportType === 'AUDIT_APPENDIX'
+        ? 'Loading Monthly Audit Appendix dataset (on-demand)...'
+        : 'Loading report dataset...';
       statusMsg.className = 'text-xs text-blue-600 font-medium';
+    }
+
+    if (this.reportType === 'AUDIT_APPENDIX') {
+      const res = await callBackendApi('GET_AUDIT_APPENDIX', {
+        site: AuthModule.currentSite,
+        startDate: startDate,
+        endDate: endDate,
+        model: model,
+        unitId: unitId
+      });
+
+      if (btnLoad) {
+        btnLoad.disabled = false;
+        btnLoad.textContent = 'Load Report Data';
+      }
+
+      if (res.status === 'success') {
+        this.auditAppendixData = res;
+        this.kpiData = null;
+        this.loadedMeta = {
+          site: AuthModule.currentSite,
+          startDate: startDate,
+          endDate: endDate,
+          model: model,
+          unitId: unitId,
+          reportType: 'AUDIT_APPENDIX'
+        };
+
+        document.getElementById('rep-empty-placeholder')?.classList.add('hidden');
+        document.getElementById('pdf-printable-sheet')?.classList.add('hidden');
+        document.getElementById('rep-audit-appendix-sheet')?.classList.remove('hidden');
+        const btnAi = document.getElementById('btn-report-ai');
+        const btnPdf = document.getElementById('btn-download-pdf');
+        if (btnAi) btnAi.disabled = true;
+        if (btnPdf) btnPdf.disabled = false;
+
+        this.renderAuditAppendixPreview();
+        if (statusMsg) {
+          statusMsg.textContent = `Monthly Audit Appendix loaded (${startDate} to ${endDate}, Unit: ${unitId}).`;
+          statusMsg.className = 'text-xs text-emerald-600 font-semibold';
+        }
+      } else if (statusMsg) {
+        statusMsg.textContent = res.message || 'Failed to load Audit Appendix data.';
+        statusMsg.className = 'text-xs text-rose-600 font-semibold';
+      }
+      return;
     }
 
     const res = await callBackendApi('GET_DASHBOARD_KPI', {
@@ -264,6 +361,7 @@ const ReportModule = {
 
     if (res.status === 'success') {
       this.kpiData = res;
+      this.auditAppendixData = null;
       this.loadedMeta = {
         site: AuthModule.currentSite,
         startDate: startDate,
@@ -275,6 +373,7 @@ const ReportModule = {
       this.syncNarrativeEditorInputs();
 
       document.getElementById('rep-empty-placeholder')?.classList.add('hidden');
+      document.getElementById('rep-audit-appendix-sheet')?.classList.add('hidden');
       document.getElementById('pdf-printable-sheet')?.classList.remove('hidden');
       const btnAi = document.getElementById('btn-report-ai');
       const btnPdf = document.getElementById('btn-download-pdf');
@@ -283,7 +382,7 @@ const ReportModule = {
 
       this.renderPreviewSheet();
       if (statusMsg) {
-        statusMsg.textContent = `Report loaded (${this.reportType === 'WEEKLY' ? 'Weekly Operational' : 'Monthly Management Detail'} • ${startDate} to ${endDate}).`;
+        statusMsg.textContent = `Report loaded (${this.reportType === 'WEEKLY' ? 'Weekly Operational' : 'Monthly Executive Recap'} • ${startDate} to ${endDate}).`;
         statusMsg.className = 'text-xs text-emerald-600 font-semibold';
       }
     } else if (statusMsg) {
@@ -506,10 +605,10 @@ const ReportModule = {
       : 'LAPORAN BULANAN EKSEKUTIF PERFORMA & RELIABILITAS ARMADA';
     document.getElementById('rep-doc-subtitle').textContent = isWeekly
       ? 'Evaluasi Taktis Mingguan, Status Open Backlog & Unit Perlu Perhatian'
-      : 'Evaluasi Kesiapan Mekanis, Pareto Kerusakan Komponen & Audit Performa Seluruh Unit';
+      : 'Monthly Executive Recap: Kesiapan Mekanis, Pareto Kerusakan Komponen (Jam & Freq) & PICA Ringkas';
     document.getElementById('rep-doc-category').textContent = isWeekly
       ? 'MINGGUAN OPERASIONAL (TAKTIS)'
-      : 'BULANAN MANAJEMEN (DETAIL)';
+      : 'MONTHLY EXECUTIVE RECAP';
     document.getElementById('rep-doc-site').textContent = `${this.kpiData.site} (${model === 'ALL' ? 'Semua Model' : model})`;
     document.getElementById('rep-doc-period').textContent = `${startDate} s/d ${endDate}`;
     document.getElementById('rep-doc-printed-by').textContent = authorName;
@@ -547,8 +646,8 @@ const ReportModule = {
     const actionTitle = document.getElementById('rep-action-plan-title');
     if (actionTitle) {
       actionTitle.textContent = isWeekly
-        ? '4.1 Rencana Tindak Lanjut Teknis (Action Plan):'
-        : '4.2 Rencana Tindak Lanjut Teknis (Action Plan):';
+        ? '4.1 Rencana Tindak Lanjut Teknis (PICA Ringkas):'
+        : '4.2 Rencana Tindak Lanjut Teknis (PICA Ringkas):';
     }
 
     // KPI Cards
@@ -616,7 +715,19 @@ const ReportModule = {
     if (elBab4) elBab4.textContent = this.analysisData.bab4Conclusion || '';
 
     const recList = document.getElementById('rep-recommendations-list');
-    recList.innerHTML = (this.analysisData.recommendations || []).map((r) => `<li>${escapeHtml(r)}</li>`).join('');
+    if (recList) recList.innerHTML = (this.analysisData.recommendations || []).map((r) => `<li>${escapeHtml(r)}</li>`).join('');
+    const tbodyPica = document.getElementById('rep-tbody-pica');
+    if (tbodyPica) {
+      const picaRows = this.buildPicaRows();
+      tbodyPica.innerHTML = picaRows.length === 0
+        ? `<tr><td colspan="3" class="px-2.5 py-2 text-center text-slate-400">Belum ada rekomendasi tindak lanjut.</td></tr>`
+        : picaRows.map((row) => `
+          <tr class="border-b border-slate-200">
+            <td class="px-2.5 py-1.5 font-semibold text-slate-800">${escapeHtml(row.problem)}</td>
+            <td class="px-2.5 py-1.5 text-slate-700">${escapeHtml(row.impact)}</td>
+            <td class="px-2.5 py-1.5 text-slate-800">${escapeHtml(row.action)}</td>
+          </tr>`).join('');
+    }
     this.syncCustomNotes();
 
     // Render Report Charts
@@ -655,7 +766,7 @@ const ReportModule = {
       let cumPct = 0;
 
       tbodyPareto.innerHTML = paretoList.length === 0
-        ? `<tr><td colspan="5" class="px-3 py-3 text-center text-slate-400">Tidak ada catatan breakdown unscheduled pada periode ini.</td></tr>`
+        ? `<tr><td colspan="6" class="px-3 py-3 text-center text-slate-400">Tidak ada catatan breakdown unscheduled pada periode ini.</td></tr>`
         : paretoList.slice(0, 10).map((p, i) => {
             const share = totParetoHrs > 0 ? (p.totalHours / totParetoHrs) * 100 : 0;
             cumPct = Math.min(100, cumPct + share);
@@ -663,6 +774,7 @@ const ReportModule = {
               <tr class="border-b border-slate-200">
                 <td class="px-2.5 py-1.5 font-bold">#${i + 1}</td>
                 <td class="px-2.5 py-1.5 font-semibold text-slate-800">${escapeHtml(p.component)}</td>
+                <td class="px-2.5 py-1.5 text-right font-semibold">${p.freq || 0}x</td>
                 <td class="px-2.5 py-1.5 text-right font-bold text-rose-700">${p.totalHours.toFixed(2)} Jam</td>
                 <td class="px-2.5 py-1.5 text-right">${share.toFixed(1)}%</td>
                 <td class="px-2.5 py-1.5 text-right font-semibold">${cumPct.toFixed(1)}%</td>
@@ -1103,6 +1215,9 @@ const ReportModule = {
    * - Monthly Mode: Comprehensive Multi-page Management Audit Report with Plain-Language AI Guides
    */
   async downloadPdf() {
+    if (this.loadedMeta?.reportType === 'AUDIT_APPENDIX' || (this.reportType === 'AUDIT_APPENDIX' && this.auditAppendixData)) {
+      return this.downloadAuditAppendixPdf();
+    }
     if (!this.kpiData || !this.loadedMeta) {
       showToast('Please click "Load Report Data" first before downloading the PDF.', 'warning');
       return;
@@ -1431,22 +1546,23 @@ const ReportModule = {
           const pRows = paretoList.map((p, idx) => {
             const share = totPareto > 0 ? (p.totalHours / totPareto) * 100 : 0;
             cum = Math.min(100, cum + share);
-            return [`#${idx + 1}`, sanitizePdfText(p.component), `${p.totalHours.toFixed(2)} Jam`, `${share.toFixed(1)}%`, `${cum.toFixed(1)}%`];
+            return [`#${idx + 1}`, sanitizePdfText(p.component), `${p.freq || 0}x`, `${p.totalHours.toFixed(2)} Jam`, `${share.toFixed(1)}%`, `${cum.toFixed(1)}%`];
           });
 
           doc.autoTable({
             startY: curY,
             margin: { left: margin, right: margin },
-            head: [['Rank', 'Kelompok Komponen', 'Total Jam BD Unscheduled', 'Kontribusi (%)', 'Kumulatif (%)']],
+            head: [['Rank', 'Kelompok Komponen', 'Freq', 'Total Jam BD Unscheduled', 'Kontribusi (%)', 'Kumulatif (%)']],
             body: pRows,
             theme: 'grid',
             styles: { fontSize: 7.3, cellPadding: 1.5 },
             headStyles: { fillColor: [30, 41, 59], textColor: 255, fontStyle: 'bold' },
             columnStyles: {
-              0: { halign: 'center', cellWidth: 16 },
-              2: { halign: 'right', cellWidth: 45 },
-              3: { halign: 'right', cellWidth: 32 },
-              4: { halign: 'right', cellWidth: 32 }
+              0: { halign: 'center', cellWidth: 15 },
+              2: { halign: 'right', cellWidth: 20 },
+              3: { halign: 'right', cellWidth: 42 },
+              4: { halign: 'right', cellWidth: 30 },
+              5: { halign: 'right', cellWidth: 30 }
             }
           });
           curY = doc.lastAutoTable.finalY + 4;
@@ -1794,21 +1910,33 @@ const ReportModule = {
         );
       }
 
-      ensureSpace(58);
+      ensureSpace(45);
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(8.2);
       doc.setTextColor(15, 23, 42);
-      doc.text(isWeekly ? '4.1 Rencana Tindak Lanjut Teknis (Action Plan):' : '4.2 Rencana Tindak Lanjut Teknis (Action Plan):', margin, curY);
-      curY += 4;
+      doc.text(isWeekly ? '4.1 Rencana Tindak Lanjut Teknis (PICA Ringkas):' : '4.2 Rencana Tindak Lanjut Teknis (PICA Ringkas):', margin, curY);
+      curY += 2.5;
 
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(7.8);
-      (this.analysisData.recommendations || []).forEach((rec, i) => {
-        const wrapped = doc.splitTextToSize(sanitizePdfText(`${i + 1}. ${rec}`), contentW - 4);
-        ensureSpace(wrapped.length * 3.8 + 2);
-        doc.text(wrapped, margin + 2, curY);
-        curY += wrapped.length * 3.8 + 1;
+      const picaTableRows = this.buildPicaRows().map((r) => [
+        sanitizePdfText(r.problem),
+        sanitizePdfText(r.impact),
+        sanitizePdfText(r.action)
+      ]);
+      doc.autoTable({
+        startY: curY,
+        margin: { left: margin, right: margin },
+        head: [['Problem (Identifikasi Masalah)', 'Impact (Dampak Operasional)', 'Corrective Action (Tindak Lanjut)']],
+        body: picaTableRows.length > 0 ? picaTableRows : [['-', '-', 'Pertahankan pemantauan KPI dan preventif berkala.']],
+        theme: 'grid',
+        styles: { fontSize: 7.2, cellPadding: 1.6 },
+        headStyles: { fillColor: [30, 41, 59], textColor: 255, fontStyle: 'bold' },
+        columnStyles: {
+          0: { cellWidth: contentW * 0.34 },
+          1: { cellWidth: contentW * 0.26 },
+          2: { cellWidth: contentW * 0.40 }
+        }
       });
+      curY = doc.lastAutoTable.finalY + 3;
 
       const customNotes = String(document.getElementById('rep-custom-notes')?.value || '').trim();
       if (customNotes) {
@@ -1897,12 +2025,438 @@ const ReportModule = {
         doc.text(`Halaman ${p} dari ${totalPages}`, margin + contentW, pageH - 5, { align: 'right' });
       }
 
-      const prefix = isWeekly ? 'MPS_Weekly_Operational_Report' : 'MPS_Monthly_Management_Report';
+      const prefix = isWeekly ? 'MPS_Weekly_Operational_Report' : 'MPS_Monthly_Executive_Recap';
       doc.save(`${prefix}_${this.kpiData.site}_${startDate}_to_${endDate}.pdf`);
       showToast('Executive PDF Report (A4 Landscape) downloaded!', 'success');
     } catch (err) {
       console.error(err);
       showToast('Failed to generate PDF report: ' + err.message, 'error');
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg><span>Download PDF Report (A4 Landscape)</span>`;
+      }
+    }
+  },
+
+  buildPicaRows() {
+    const ov = this.kpiData?.overall || {};
+    const target = this.kpiData?.target || APP_CONFIG.KPI_TARGET;
+    const topPareto = (this.kpiData?.pareto || [])[0];
+    const recs = this.analysisData?.recommendations || [];
+    const customNotes = String(document.getElementById('rep-custom-notes')?.value || '').trim();
+
+    const rows = recs.map((rec, idx) => {
+      let problem = 'Evaluasi Keandalan Armada';
+      let impact = 'Potensi penurunan target PA / produksi';
+      if (idx === 0) {
+        problem = topPareto
+          ? `Dominasi BD komponen ${topPareto.component} (${topPareto.totalHours}j / ${topPareto.freq || 0}x)`
+          : 'Potensi gangguan komponen berulang';
+        impact = `Menahan pencapaian PA/MA (PA saat ini ${Number(ov.pa || 0).toFixed(2)}% vs Target ${target}%)`;
+      } else if (idx === 1) {
+        const activeCnt = (this.kpiData?.activeBreakdowns || []).length;
+        problem = activeCnt > 0 ? `${activeCnt} unit berstatus Open Breakdown & unit PA rendah` : 'Stabilitas kesiapan unit prioritas';
+        impact = 'Mengurangi populasi unit siap operasi di lapangan';
+      } else if (idx === 2) {
+        problem = `Monitoring MTTR (${Number(ov.mttr || 0).toFixed(2)} Jam) & durasi perbaikan`;
+        impact = 'Memengaruhi kecepatan unit kembali RFU ke operasi';
+      } else {
+        problem = 'Kedisiplinan pencatatan HM/WH & kelengkapan laporan harian';
+        impact = 'Akurasi kalkulasi UA & histori keandalan armada';
+      }
+      return { problem, impact, action: String(rec || '').trim() };
+    });
+
+    if (customNotes) {
+      rows.push({
+        problem: 'Catatan Lapangan / Ketersediaan Sparepart',
+        impact: 'Berpotensi memperpanjang durasi backlog unit terkait',
+        action: customNotes
+      });
+    }
+    return rows;
+  },
+
+  renderAuditAppendixPreview() {
+    const d = this.auditAppendixData;
+    if (!d) return;
+    const session = typeof getUserSession === 'function' ? getUserSession() : null;
+    const authorName = session?.fullName || session?.username || 'Planner';
+    const printedAtStr = new Date().toLocaleString('id-ID');
+
+    if (this.loadedMeta) {
+      this.loadedMeta.printedBy = authorName;
+      this.loadedMeta.printedAt = printedAtStr;
+    }
+
+    document.getElementById('appx-doc-site').textContent = `${d.site} (${d.filterModel === 'ALL' ? 'Semua Model' : d.filterModel}${d.filterUnitId && d.filterUnitId !== 'ALL' ? ' • Unit ' + d.filterUnitId : ''})`;
+    document.getElementById('appx-doc-period').textContent = `${d.startDate} s/d ${d.endDate}`;
+    document.getElementById('appx-doc-printed-by').textContent = authorName;
+    document.getElementById('appx-doc-printed-at').textContent = printedAtStr;
+
+    const units = d.unitSummary || [];
+    document.getElementById('appx-summary-badge').textContent = `${units.length} Unit`;
+    const tbodySum = document.getElementById('appx-tbody-summary');
+    if (tbodySum) {
+      tbodySum.innerHTML = units.length === 0
+        ? `<tr><td colspan="15" class="px-3 py-4 text-center text-slate-400">Tidak ada data unit pada filter/periode ini.</td></tr>`
+        : units.map((u) => {
+            const hmS = u.hmStart !== null ? u.hmStart.toFixed(1) : '-';
+            const hmE = u.hmEnd !== null ? u.hmEnd.toFixed(1) : '-';
+            const paCls = u.pa >= 85 ? 'text-emerald-700 font-bold' : 'text-rose-700 font-bold';
+            return `
+              <tr class="border-b border-slate-200 hover:bg-slate-50">
+                <td class="px-2 py-1.5 font-bold text-slate-900">${escapeHtml(u.unitId)}</td>
+                <td class="px-2 py-1.5">
+                  <div class="font-semibold">${escapeHtml(u.model)}</div>
+                  <div class="text-[9px] text-slate-500">${escapeHtml(u.category || '-')}</div>
+                </td>
+                <td class="px-2 py-1.5">${escapeHtml(u.rosterStatus)} / ${escapeHtml(u.shiftPattern)}</td>
+                <td class="px-2 py-1.5 text-right">${hmS}</td>
+                <td class="px-2 py-1.5 text-right">${hmE}</td>
+                <td class="px-2 py-1.5 text-right">${u.calHrs.toFixed(1)}</td>
+                <td class="px-2 py-1.5 text-right font-semibold">${u.wh.toFixed(1)}</td>
+                <td class="px-2 py-1.5 text-right text-rose-700 font-semibold">${u.bdUnsched.toFixed(1)} (${u.freqUnsched || 0}x)</td>
+                <td class="px-2 py-1.5 text-right">${u.bdSched.toFixed(1)}</td>
+                <td class="px-2 py-1.5 text-right">${u.rainHrs.toFixed(1)}</td>
+                <td class="px-2 py-1.5 text-right">${u.stbyHrs.toFixed(1)}</td>
+                <td class="px-2 py-1.5 text-right ${paCls}">${u.pa.toFixed(2)}%</td>
+                <td class="px-2 py-1.5 text-right">${u.ma.toFixed(2)}%</td>
+                <td class="px-2 py-1.5 text-right">${u.ua.toFixed(2)}%</td>
+                <td class="px-2 py-1.5 text-center font-bold">${escapeHtml(u.rosterStatus)}</td>
+              </tr>`;
+          }).join('');
+    }
+
+    const traces = d.unitTraces || [];
+    document.getElementById('appx-trace-badge').textContent = `${traces.length} Unit`;
+    const traceWrap = document.getElementById('appx-traces-container');
+    if (traceWrap) {
+      traceWrap.innerHTML = traces.length === 0
+        ? `<div class="p-4 text-center text-xs text-slate-400 border border-slate-200 rounded-lg">Tidak ada jejak harian unit pada periode ini.</div>`
+        : traces.map((t) => {
+            const hmRange = `${t.hmStart !== null ? t.hmStart.toFixed(1) : '-'} &rarr; ${t.hmEnd !== null ? t.hmEnd.toFixed(1) : '-'}`;
+            const rowsHtml = (t.rows || []).length === 0
+              ? `<tr><td colspan="11" class="px-2 py-2 text-center text-slate-400">Tidak ada baris log operasi/breakdown.</td></tr>`
+              : t.rows.map((r) => `
+                <tr class="border-b border-slate-200 ${r.bdHrs > 0 ? 'bg-rose-50/40' : ''}">
+                  <td class="px-2 py-1 whitespace-nowrap">${escapeHtml(r.date)}</td>
+                  <td class="px-2 py-1 font-semibold">${escapeHtml(r.shift)}</td>
+                  <td class="px-2 py-1 text-right">${r.hmStart !== null ? Number(r.hmStart).toFixed(1) : '-'}</td>
+                  <td class="px-2 py-1 text-right">${r.hmEnd !== null ? Number(r.hmEnd).toFixed(1) : '-'}</td>
+                  <td class="px-2 py-1 text-right font-semibold">${Number(r.wh || 0).toFixed(1)}</td>
+                  <td class="px-2 py-1 text-right">${Number(r.rainHrs || 0).toFixed(1)}</td>
+                  <td class="px-2 py-1 text-right">${Number(r.stbyHrs || 0).toFixed(1)}</td>
+                  <td class="px-2 py-1 text-right font-semibold ${r.bdHrs > 0 ? 'text-rose-700' : ''}">${r.bdHrs > 0 ? `${Number(r.bdHrs).toFixed(2)} (${escapeHtml(r.bdCode)})` : '-'}</td>
+                  <td class="px-2 py-1 whitespace-nowrap">${escapeHtml(r.bdTimeRange)}</td>
+                  <td class="px-2 py-1">${escapeHtml(r.woAndComp)}</td>
+                  <td class="px-2 py-1">${escapeHtml(r.locationAndProblem)}</td>
+                </tr>`).join('');
+
+            return `
+              <div class="border border-slate-300 rounded-lg overflow-hidden">
+                <div class="px-3 py-1.5 bg-slate-800 text-white flex flex-wrap items-center justify-between gap-2 text-[10px]">
+                  <div class="font-bold">
+                    UNIT ${escapeHtml(t.unitId)} &bull; ${escapeHtml(t.model)} (${escapeHtml(t.category || '-')}) &bull; Roster: ${escapeHtml(t.rosterStatus)}
+                  </div>
+                  <div class="flex flex-wrap gap-3 font-semibold text-slate-200">
+                    <span>HM: ${hmRange}</span>
+                    <span>Total WH: ${Number(t.totalWh || 0).toFixed(1)}j</span>
+                    <span>Total BD: ${Number(t.totalBd || 0).toFixed(1)}j</span>
+                  </div>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse text-[10px]">
+                    <thead>
+                      <tr class="bg-slate-100 border-b border-slate-300 text-[9px] uppercase text-slate-600">
+                        <th class="px-2 py-1">Tanggal</th>
+                        <th class="px-2 py-1">Shift</th>
+                        <th class="px-2 py-1 text-right">HM Start</th>
+                        <th class="px-2 py-1 text-right">HM End</th>
+                        <th class="px-2 py-1 text-right">WH</th>
+                        <th class="px-2 py-1 text-right">Rain</th>
+                        <th class="px-2 py-1 text-right">Standby</th>
+                        <th class="px-2 py-1 text-right">BD Hrs &amp; Code</th>
+                        <th class="px-2 py-1">Waktu BD (IN &rarr; OUT / Open)</th>
+                        <th class="px-2 py-1">WO &amp; Komponen</th>
+                        <th class="px-2 py-1">Lokasi &amp; Keterangan Kerusakan (Problem)</th>
+                      </tr>
+                    </thead>
+                    <tbody>${rowsHtml}</tbody>
+                  </table>
+                </div>
+              </div>`;
+          }).join('');
+    }
+
+    const mutations = d.rosterMutations || [];
+    document.getElementById('appx-mutation-badge').textContent = `${mutations.length} Mutasi`;
+    const tbodyMut = document.getElementById('appx-tbody-mutations');
+    if (tbodyMut) {
+      tbodyMut.innerHTML = mutations.length === 0
+        ? `<tr><td colspan="5" class="px-2 py-3 text-center text-slate-400">Tidak ada mutasi roster pada periode ini.</td></tr>`
+        : mutations.map((m) => `
+          <tr class="border-b border-slate-200">
+            <td class="px-2 py-1 whitespace-nowrap">${escapeHtml(m.timestamp)}</td>
+            <td class="px-2 py-1 font-bold">${escapeHtml(m.unitId)}</td>
+            <td class="px-2 py-1 font-semibold">${escapeHtml(m.actionType)}</td>
+            <td class="px-2 py-1">${escapeHtml(m.username)}</td>
+            <td class="px-2 py-1">${escapeHtml(m.detail)}</td>
+          </tr>`).join('');
+    }
+
+    const openBds = d.activeBreakdowns || [];
+    document.getElementById('appx-openbd-badge').textContent = `${openBds.length} Tiket`;
+    const tbodyOpen = document.getElementById('appx-tbody-openbd');
+    if (tbodyOpen) {
+      tbodyOpen.innerHTML = openBds.length === 0
+        ? `<tr><td colspan="7" class="px-2 py-3 text-center text-slate-400">Tidak ada tiket Open Breakdown (lintas bulan / belum RFU).</td></tr>`
+        : openBds.map((b) => `
+          <tr class="border-b border-slate-200">
+            <td class="px-2 py-1 font-bold text-rose-700">${escapeHtml(b.unitId)}</td>
+            <td class="px-2 py-1">${escapeHtml(b.model)}</td>
+            <td class="px-2 py-1 whitespace-nowrap">${escapeHtml(b.startDate)} (${escapeHtml(b.timeIn)})</td>
+            <td class="px-2 py-1 text-right font-bold text-rose-700">${Number(b.pureBdHours || 0).toFixed(1)} Jam</td>
+            <td class="px-2 py-1 font-semibold">${escapeHtml(b.code)}</td>
+            <td class="px-2 py-1">${escapeHtml(b.location || '-')}</td>
+            <td class="px-2 py-1">${escapeHtml(b.problem || '-')}</td>
+          </tr>`).join('');
+    }
+  },
+
+  async downloadAuditAppendixPdf() {
+    if (!this.auditAppendixData || !this.loadedMeta) {
+      showToast('Please click "Load Report Data" first before downloading the Audit Appendix PDF.', 'warning');
+      return;
+    }
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+      showToast('PDF generator library is still loading. Please try again.', 'warning');
+      return;
+    }
+
+    const btn = document.getElementById('btn-download-pdf');
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Building Audit Appendix PDF...';
+    }
+
+    try {
+      const d = this.auditAppendixData;
+      const logoAsset = await this.loadLogoDataUrl('logo-ktc.png');
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
+      const pageW = doc.internal.pageSize.getWidth();
+      const pageH = doc.internal.pageSize.getHeight();
+      const margin = 10;
+      const contentW = pageW - margin * 2;
+      const safeBottom = pageH - 13;
+      let curY = 33;
+
+      const sanitizePdfText = (str) => String(str || '')
+        .replace(/[\u2014\u2013]/g, '-')
+        .replace(/[\u2018\u2019]/g, "'")
+        .replace(/[\u201C\u201D]/g, '"')
+        .replace(/\u2265/g, '>=')
+        .replace(/\u2264/g, '<=')
+        .replace(/\u2192/g, '->')
+        .replace(/\u2022/g, '*')
+        .replace(/[^\x09\x0A\x0D\x20-\xFF]/g, '');
+      const ensureSpace = (neededMm) => {
+        if (curY + neededMm > safeBottom) {
+          doc.addPage();
+          curY = 14;
+        }
+      };
+
+      const session = getUserSession();
+      const author = sanitizePdfText(this.loadedMeta.printedBy || session?.fullName || session?.username || 'Planner');
+
+      // Header Banner
+      doc.setFillColor(15, 23, 42);
+      doc.rect(margin, 9, contentW, 19, 'F');
+      let headerTextX = margin + 4;
+      if (logoAsset && logoAsset.dataUrl) {
+        const logoH = 13;
+        const logoW = Math.min(24, logoH * (logoAsset.ratio || 1));
+        doc.setFillColor(255, 255, 255);
+        doc.roundedRect(margin + 3, 12, logoW + 2, logoH, 1.2, 1.2, 'F');
+        doc.addImage(logoAsset.dataUrl, 'PNG', margin + 4, 12.8, logoW, logoH - 1.6, undefined, 'FAST');
+        headerTextX = margin + logoW + 8;
+      }
+
+      doc.setTextColor(129, 140, 248);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.text('PT. KTC COAL MINING & ENERGY  |  PLANT & WORKSHOP AUDIT TRAIL', headerTextX, 14.8);
+
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(11.5);
+      doc.text('MONTHLY AUDIT APPENDIX - REKAPITULASI & JEJAK LOG PER UNIT', headerTextX, 20.8);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.6);
+      doc.setTextColor(203, 213, 225);
+      doc.text(
+        `Site: ${d.site}  |  Model: ${d.filterModel || 'ALL'}  |  Unit: ${d.filterUnitId || 'ALL'}  |  Periode: ${d.startDate} s/d ${d.endDate}  |  Penyusun: ${author}`,
+        headerTextX,
+        25.4
+      );
+
+      // Bagian 1: Rekapitulasi Audit Per Unit
+      doc.setTextColor(15, 23, 42);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9.5);
+      doc.text(`BAGIAN 1. REKAPITULASI AUDIT PER UNIT (${(d.unitSummary || []).length} Unit)`, margin, curY);
+      curY += 2.5;
+
+      const sumBody = (d.unitSummary || []).map((u) => [
+        u.unitId,
+        `${sanitizePdfText(u.model)}\n(${sanitizePdfText(u.category || '-')})`,
+        `${u.rosterStatus} / ${u.shiftPattern}`,
+        u.hmStart !== null ? u.hmStart.toFixed(1) : '-',
+        u.hmEnd !== null ? u.hmEnd.toFixed(1) : '-',
+        u.calHrs.toFixed(1),
+        u.wh.toFixed(1),
+        `${u.bdUnsched.toFixed(1)} (${u.freqUnsched || 0}x)`,
+        u.bdSched.toFixed(1),
+        u.rainHrs.toFixed(1),
+        u.stbyHrs.toFixed(1),
+        `${u.pa.toFixed(2)}%`,
+        `${u.ma.toFixed(2)}%`,
+        `${u.ua.toFixed(2)}%`,
+        u.rosterStatus
+      ]);
+
+      doc.autoTable({
+        startY: curY,
+        margin: { left: margin, right: margin },
+        head: [['Unit', 'Model & Category', 'Roster/Shift', 'HM Awal', 'HM Akhir', 'Cal', 'WH', 'BD Unsch (Freq)', 'BD Sch', 'Rain', 'Stby', 'PA%', 'MA%', 'UA%', 'Sts']],
+        body: sumBody.length > 0 ? sumBody : [['-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-']],
+        theme: 'grid',
+        styles: { fontSize: 6.4, cellPadding: 1.2 },
+        headStyles: { fillColor: [30, 41, 59], textColor: 255, fontStyle: 'bold' },
+        columnStyles: {
+          3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right' }, 6: { halign: 'right' },
+          7: { halign: 'right' }, 8: { halign: 'right' }, 9: { halign: 'right' }, 10: { halign: 'right' },
+          11: { halign: 'right', fontStyle: 'bold' }, 12: { halign: 'right' }, 13: { halign: 'right' }, 14: { halign: 'center' }
+        }
+      });
+      curY = doc.lastAutoTable.finalY + 6;
+
+      // Bagian 2: Jejak Audit Harian & Kejadian Per Unit
+      ensureSpace(22);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9.5);
+      doc.setTextColor(15, 23, 42);
+      doc.text('BAGIAN 2. JEJAK AUDIT HARIAN & KEJADIAN PER UNIT (UNIT ID -> TANGGAL -> SHIFT/WAKTU)', margin, curY);
+      curY += 4;
+
+      (d.unitTraces || []).forEach((t) => {
+        ensureSpace(20);
+        doc.setFillColor(30, 41, 59);
+        doc.rect(margin, curY, contentW, 6, 'F');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7.2);
+        doc.setTextColor(255, 255, 255);
+        const hmStr = `${t.hmStart !== null ? t.hmStart.toFixed(1) : '-'} -> ${t.hmEnd !== null ? t.hmEnd.toFixed(1) : '-'}`;
+        doc.text(
+          sanitizePdfText(`UNIT ${t.unitId} | ${t.model} (${t.category || '-'}) | Roster: ${t.rosterStatus} | HM: ${hmStr} | Total WH: ${Number(t.totalWh || 0).toFixed(1)}j | Total BD: ${Number(t.totalBd || 0).toFixed(1)}j`),
+          margin + 2.5,
+          curY + 4.1
+        );
+        curY += 6.5;
+
+        const traceBody = (t.rows || []).map((r) => [
+          r.date,
+          r.shift,
+          r.hmStart !== null ? Number(r.hmStart).toFixed(1) : '-',
+          r.hmEnd !== null ? Number(r.hmEnd).toFixed(1) : '-',
+          Number(r.wh || 0).toFixed(1),
+          Number(r.rainHrs || 0).toFixed(1),
+          Number(r.stbyHrs || 0).toFixed(1),
+          r.bdHrs > 0 ? `${Number(r.bdHrs).toFixed(2)} (${r.bdCode})` : '-',
+          sanitizePdfText(r.bdTimeRange),
+          sanitizePdfText(r.woAndComp),
+          sanitizePdfText(r.locationAndProblem)
+        ]);
+
+        doc.autoTable({
+          startY: curY,
+          margin: { left: margin, right: margin },
+          head: [['Tanggal', 'Shift', 'HM Start', 'HM End', 'WH', 'Rain', 'Stby', 'BD Hrs & Code', 'Waktu BD', 'WO & Komponen', 'Lokasi & Keterangan Kerusakan']],
+          body: traceBody.length > 0 ? traceBody : [['-', '-', '-', '-', '-', '-', '-', '-', '-', '-', 'Tidak ada baris log']],
+          theme: 'grid',
+          styles: { fontSize: 6.2, cellPadding: 1.1 },
+          headStyles: { fillColor: [71, 85, 105], textColor: 255, fontStyle: 'bold' },
+          columnStyles: {
+            0: { cellWidth: 18 }, 1: { cellWidth: 12 }, 2: { halign: 'right', cellWidth: 15 }, 3: { halign: 'right', cellWidth: 15 },
+            4: { halign: 'right', cellWidth: 12 }, 5: { halign: 'right', cellWidth: 11 }, 6: { halign: 'right', cellWidth: 11 },
+            7: { halign: 'right', cellWidth: 23 }, 8: { cellWidth: 26 }, 9: { cellWidth: 42 }
+          }
+        });
+        curY = doc.lastAutoTable.finalY + 4;
+      });
+
+      // Bagian 3: Lampiran Mutasi Roster & Open Breakdown Lintas Bulan
+      ensureSpace(26);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9.5);
+      doc.setTextColor(15, 23, 42);
+      doc.text('BAGIAN 3. LAMPIRAN MUTASI ROSTER & OPEN BREAKDOWN LINTAS BULAN', margin, curY);
+      curY += 3.5;
+
+      const mutBody = (d.rosterMutations || []).map((m) => [m.timestamp, m.unitId, m.actionType, m.username, sanitizePdfText(m.detail)]);
+      doc.autoTable({
+        startY: curY,
+        margin: { left: margin, right: margin },
+        head: [['Waktu', 'Unit ID', 'Jenis Mutasi', 'Oleh', 'Keterangan Teknis']],
+        body: mutBody.length > 0 ? mutBody : [['-', '-', '-', '-', 'Tidak ada mutasi roster pada periode ini.']],
+        theme: 'grid',
+        styles: { fontSize: 6.8, cellPadding: 1.3 },
+        headStyles: { fillColor: [146, 64, 14], textColor: 255, fontStyle: 'bold' }
+      });
+      curY = doc.lastAutoTable.finalY + 4;
+
+      ensureSpace(22);
+      const openBody = (d.activeBreakdowns || []).map((b) => [
+        b.unitId,
+        sanitizePdfText(b.model),
+        `${b.startDate} (${b.timeIn})`,
+        `${Number(b.pureBdHours || 0).toFixed(1)} Jam`,
+        b.code,
+        sanitizePdfText(b.location || '-'),
+        sanitizePdfText(b.problem || '-')
+      ]);
+      doc.autoTable({
+        startY: curY,
+        margin: { left: margin, right: margin },
+        head: [['Unit ID', 'Model', 'Waktu Masuk Awal', 'Akumulasi Down', 'Code', 'Lokasi', 'Keterangan Kerusakan (Problem)']],
+        body: openBody.length > 0 ? openBody : [['-', '-', '-', '-', '-', '-', 'Tidak ada tiket Open Breakdown (lintas bulan / belum RFU).']],
+        theme: 'grid',
+        styles: { fontSize: 6.8, cellPadding: 1.3 },
+        headStyles: { fillColor: [159, 18, 57], textColor: 255, fontStyle: 'bold' }
+      });
+
+      const totalPages = doc.internal.getNumberOfPages();
+      for (let p = 1; p <= totalPages; p++) {
+        doc.setPage(p);
+        doc.setDrawColor(203, 213, 225);
+        doc.line(margin, pageH - 8, margin + contentW, pageH - 8);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(6.6);
+        doc.setTextColor(100, 116, 139);
+        doc.text('Generated automatically by AP Systems - MPS v2.0 | Monthly Audit Appendix', margin, pageH - 4.5);
+        doc.text(`Halaman ${p} dari ${totalPages}`, margin + contentW, pageH - 4.5, { align: 'right' });
+      }
+
+      doc.save(`MPS_Monthly_Audit_Appendix_${d.site}_${d.startDate}_to_${d.endDate}.pdf`);
+      showToast('Monthly Audit Appendix PDF (A4 Landscape) downloaded!', 'success');
+    } catch (err) {
+      console.error(err);
+      showToast('Failed to generate Audit Appendix PDF: ' + err.message, 'error');
     } finally {
       if (btn) {
         btn.disabled = false;
