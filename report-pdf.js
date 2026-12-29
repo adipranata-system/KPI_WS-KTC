@@ -1,7 +1,7 @@
 /**
  * report-pdf.js
  * Executive Report Module (Weekly Operational & Monthly Management Detail PDF)
- * Machine Performance System (MPS) v2.0 - PT. KTC Coal Mining & Energy
+ * Machine Performance System (MPS) v3.0 - PT. KTC Coal Mining & Energy
  * System Architect & Designed by: Adi Pranata
  * Copyright (c) 2026 Adi Pranata. All Rights Reserved.
  */
@@ -1978,7 +1978,7 @@ const ReportModule = {
         // Default: Electronic Verification Stamp (No Wet Signature Required)
         const stampAuthor = sanitizePdfText(this.loadedMeta.printedBy || session?.fullName || session?.username || 'Planner');
         const stampDate = sanitizePdfText(this.loadedMeta.printedAt || new Date().toLocaleString('id-ID'));
-        const stampBody = `Dokumen ini diterbitkan dan diverifikasi secara elektronik melalui Machine Performance System (MPS) v2.0 oleh ${stampAuthor} pada ${stampDate}. Sah secara administratif tanpa memerlukan tanda tangan basah.`;
+        const stampBody = `Dokumen ini diterbitkan dan diverifikasi secara elektronik melalui Machine Performance System (MPS) v3.0 oleh ${stampAuthor} pada ${stampDate}. Sah secara administratif tanpa memerlukan tanda tangan basah.`;
         const stampLines = doc.splitTextToSize(stampBody, contentW - 34);
         const stampBoxH = Math.max(15, stampLines.length * 3.8 + 8);
 
@@ -2018,7 +2018,7 @@ const ReportModule = {
         doc.setFontSize(6.8);
         doc.setTextColor(100, 116, 139);
         doc.text(
-          'Generated automatically by AP Systems - MPS v2.0 (Machine Performance System) | Digital Fleet Reliability & KPI Intelligence by Adi Pranata.',
+          'Generated automatically by AP Systems - MPS v3.0 (Machine Performance System) | Digital Fleet Reliability & KPI Intelligence by Adi Pranata.',
           margin,
           pageH - 5
         );
@@ -2448,7 +2448,7 @@ const ReportModule = {
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(6.6);
         doc.setTextColor(100, 116, 139);
-        doc.text('Generated automatically by AP Systems - MPS v2.0 | Monthly Audit Appendix', margin, pageH - 4.5);
+        doc.text('Generated automatically by AP Systems - MPS v3.0 | Monthly Audit Appendix', margin, pageH - 4.5);
         doc.text(`Halaman ${p} dari ${totalPages}`, margin + contentW, pageH - 4.5, { align: 'right' });
       }
 
