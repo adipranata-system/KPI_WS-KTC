@@ -2192,40 +2192,6 @@ const ReportModule = {
               </div>`;
           }).join('');
     }
-
-    const mutations = d.rosterMutations || [];
-    document.getElementById('appx-mutation-badge').textContent = `${mutations.length} Mutasi`;
-    const tbodyMut = document.getElementById('appx-tbody-mutations');
-    if (tbodyMut) {
-      tbodyMut.innerHTML = mutations.length === 0
-        ? `<tr><td colspan="5" class="px-2 py-3 text-center text-slate-400">Tidak ada mutasi roster pada periode ini.</td></tr>`
-        : mutations.map((m) => `
-          <tr class="border-b border-slate-200">
-            <td class="px-2 py-1 whitespace-nowrap">${escapeHtml(m.timestamp)}</td>
-            <td class="px-2 py-1 font-bold">${escapeHtml(m.unitId)}</td>
-            <td class="px-2 py-1 font-semibold">${escapeHtml(m.actionType)}</td>
-            <td class="px-2 py-1">${escapeHtml(m.username)}</td>
-            <td class="px-2 py-1">${escapeHtml(m.detail)}</td>
-          </tr>`).join('');
-    }
-
-    const openBds = d.activeBreakdowns || [];
-    document.getElementById('appx-openbd-badge').textContent = `${openBds.length} Tiket`;
-    const tbodyOpen = document.getElementById('appx-tbody-openbd');
-    if (tbodyOpen) {
-      tbodyOpen.innerHTML = openBds.length === 0
-        ? `<tr><td colspan="7" class="px-2 py-3 text-center text-slate-400">Tidak ada tiket Open Breakdown (lintas bulan / belum RFU).</td></tr>`
-        : openBds.map((b) => `
-          <tr class="border-b border-slate-200">
-            <td class="px-2 py-1 font-bold text-rose-700">${escapeHtml(b.unitId)}</td>
-            <td class="px-2 py-1">${escapeHtml(b.model)}</td>
-            <td class="px-2 py-1 whitespace-nowrap">${escapeHtml(b.startDate)} (${escapeHtml(b.timeIn)})</td>
-            <td class="px-2 py-1 text-right font-bold text-rose-700">${Number(b.pureBdHours || 0).toFixed(1)} Jam</td>
-            <td class="px-2 py-1 font-semibold">${escapeHtml(b.code)}</td>
-            <td class="px-2 py-1">${escapeHtml(b.location || '-')}</td>
-            <td class="px-2 py-1">${escapeHtml(b.problem || '-')}</td>
-          </tr>`).join('');
-    }
   },
 
   async downloadAuditAppendixPdf() {
@@ -2433,54 +2399,8 @@ const ReportModule = {
         curY = doc.lastAutoTable.finalY + 4;
       });
 
-      // Bagian 3: Lampiran Mutasi Roster & Open Breakdown Lintas Bulan
-      ensureSpace(26);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(9.5);
-      doc.setTextColor(15, 23, 42);
-      doc.text('BAGIAN 3. LAMPIRAN MUTASI ROSTER & OPEN BREAKDOWN LINTAS BULAN', margin, curY);
-      curY += 3.5;
-
-      const mutBody = (d.rosterMutations || []).map((m) => [m.timestamp, m.unitId, m.actionType, m.username, sanitizePdfText(m.detail)]);
-      doc.autoTable({
-        startY: curY,
-        margin: { left: margin, right: margin },
-        head: [['Waktu', 'Unit ID', 'Jenis Mutasi', 'Oleh', 'Keterangan Teknis']],
-        body: mutBody.length > 0 ? mutBody : [['-', '-', '-', '-', 'Tidak ada mutasi roster pada periode ini.']],
-        theme: 'grid',
-        styles: { fontSize: 6.8, cellPadding: 1.3 },
-        headStyles: { fillColor: [146, 64, 14], textColor: 255, fontStyle: 'bold' }
-      });
-      curY = doc.lastAutoTable.finalY + 4;
-
-      ensureSpace(22);
-      const openBody = (d.activeBreakdowns || []).map((b) => [
-        b.unitId,
-        sanitizePdfText(b.model),
-        `${b.startDate} (${b.timeIn})`,
-        `${Number(b.pureBdHours || 0).toFixed(1)} Jam`,
-        b.code,
-        sanitizePdfText(b.location || '-'),
-        sanitizePdfText(b.problem || '-')
-      ]);
-      doc.autoTable({
-        startY: curY,
-        margin: { left: margin, right: margin },
-        head: [['Unit ID', 'Model', 'Waktu Masuk Awal', 'Akumulasi Down', 'Code', 'Lokasi', 'Keterangan Kerusakan (Problem)']],
-        body: openBody.length > 0 ? openBody : [['-', '-', '-', '-', '-', '-', 'Tidak ada tiket Open Breakdown (lintas bulan / belum RFU).']],
-        theme: 'grid',
-        styles: { fontSize: 6.8, cellPadding: 1.3 },
-        headStyles: { fillColor: [159, 18, 57], textColor: 255, fontStyle: 'bold' },
-        didParseCell: (data) => {
-          if (data.section === 'body' && [0, 3].includes(data.column.index) && String(data.cell.raw || '-') !== '-') {
-            data.cell.styles.textColor = [190, 18, 60];
-            data.cell.styles.fontStyle = 'bold';
-          }
-        }
-      });
-      curY = doc.lastAutoTable.finalY + 5;
-
       // Always render Electronic Verification Stamp at end of Audit Appendix PDF
+      curY += 2;
       const stampBody = `Dokumen ini diterbitkan dan diverifikasi secara elektronik melalui Machine Performance System (MPS) v3.0 - bagian dari ekosistem digital AP Systems oleh Adi Pranata - untuk ${author} pada ${stampDate}. Sah secara administratif tanpa memerlukan tanda tangan basah.`;
       const stampLines = doc.splitTextToSize(stampBody, contentW - 34);
       const stampBoxH = Math.max(15, stampLines.length * 3.8 + 8);
