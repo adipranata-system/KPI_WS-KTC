@@ -1380,6 +1380,18 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
+              <select id="pop-work-area-filter" onchange="PopulationModule.renderTable()"
+                class="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white">
+                <option value="ALL">All Work Areas</option>
+                <option value="__EMPTY__">Not Set</option>
+                <option value="OVERBURDEN (OB)">OVERBURDEN (OB)</option>
+                <option value="COAL GETTING">COAL GETTING</option>
+                <option value="COAL HAULING">COAL HAULING</option>
+                <option value="ROM / STOCKPILE">ROM / STOCKPILE</option>
+                <option value="JETTY / PORT">JETTY / PORT</option>
+                <option value="ROAD MAINTENANCE">ROAD MAINTENANCE</option>
+                <option value="SUPPORT / GENERAL">SUPPORT / GENERAL</option>
+              </select>
               <select id="pop-status-filter" onchange="PopulationModule.renderTable()"
                 class="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white">
                 <option value="ALL">All Statuses</option>
@@ -1410,6 +1422,7 @@
                   <th class="px-2.5 py-2.5 whitespace-nowrap">Equipment</th>
                   <th class="px-2.5 py-2.5 whitespace-nowrap">Brand</th>
                   <th class="px-2.5 py-2.5 whitespace-nowrap">Model</th>
+                  <th class="px-2.5 py-2.5 whitespace-nowrap">Work Area</th>
                   <th class="px-2.5 py-2.5 whitespace-nowrap">Roster Status</th>
                   <th class="px-2.5 py-2.5 whitespace-nowrap">Shift Pattern</th>
                   <th class="px-2.5 py-2.5">Mid-Month Governance / Notes</th>
@@ -2279,7 +2292,7 @@
   <script src="dashboard_history.js?v=1"></script>
   <script src="upload_breakdown.js?v=1"></script>
   <script src="daily_hm.js?v=1"></script>
-  <script src="unit_population.js?v=2"></script>
+  <script src="unit_population.js?v=4"></script>
   <script src="report-pdf.js?v=29"></script>
 </body>
 </html>

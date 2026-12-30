@@ -41,6 +41,7 @@ const PopulationModule = {
         u.reason = u._origReason || '';
         u.effectiveDate = u._origEffectiveDate || '';
         u.shiftPattern = u._origShiftPattern || '2_SHIFT';
+        u.workArea = u._origWorkArea || '';
       });
     }
     this.renderLockBanner();
@@ -102,6 +103,8 @@ const PopulationModule = {
         _origReason: u.reason || '',
         _origEffectiveDate: u.effectiveDate || '',
         _origShiftPattern: sp,
+        workArea: u.workArea || '',
+        _origWorkArea: u.workArea || '',
         pullInType: u.pullInType || ''
       };
     });
@@ -261,6 +264,7 @@ const PopulationModule = {
     const tbody = document.getElementById('tbody-population-list');
     const searchVal = String(document.getElementById('pop-search-input')?.value || '').trim().toLowerCase();
     const statusFilter = document.getElementById('pop-status-filter')?.value || 'ALL';
+    const workAreaFilter = document.getElementById('pop-work-area-filter')?.value || 'ALL';
     const badge = document.getElementById('pop-total-badge');
     if (!tbody) return;
 
@@ -303,20 +307,23 @@ const PopulationModule = {
       if (statusFilter === '1_SHIFT' && (u.shiftPattern || '2_SHIFT') !== '1_SHIFT') return false;
       if (statusFilter === '2_SHIFT' && (u.shiftPattern || '2_SHIFT') !== '2_SHIFT') return false;
       if (['W', 'SW', 'OH', 'S'].includes(statusFilter) && u.status !== statusFilter) return false;
+      if (workAreaFilter === '__EMPTY__' && String(u.workArea || '').trim() !== '') return false;
+      if (workAreaFilter !== 'ALL' && workAreaFilter !== '__EMPTY__' && String(u.workArea || '').trim() !== workAreaFilter) return false;
 
       if (searchVal) {
         return (
           u.unitId.toLowerCase().includes(searchVal) ||
           u.model.toLowerCase().includes(searchVal) ||
           u.brand.toLowerCase().includes(searchVal) ||
-          u.equipment.toLowerCase().includes(searchVal)
+          u.equipment.toLowerCase().includes(searchVal) ||
+          String(u.workArea || '').toLowerCase().includes(searchVal)
         );
       }
       return true;
     });
 
     if (filtered.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-6 text-center text-sm text-slate-400">No units match the current filter.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-6 text-center text-sm text-slate-400">No units match the current filter.</td></tr>`;
       return;
     }
 
@@ -332,19 +339,31 @@ const PopulationModule = {
       { val: 'S', label: 'S (Scrap / Demob)' }
     ];
 
+    const workAreaOptions = [
+      'OVERBURDEN (OB)',
+      'COAL GETTING',
+      'COAL HAULING',
+      'ROM / STOCKPILE',
+      'JETTY / PORT',
+      'ROAD MAINTENANCE',
+      'SUPPORT / GENERAL'
+    ];
+
     tbody.innerHTML = filtered
       .map((u) => {
         const isScrap = u.status === 'S';
         const isOffHired = u.status === 'OH';
         const isOnHired = ['W', 'SW'].includes(u.status);
         const curShiftPattern = u.shiftPattern === '1_SHIFT' ? '1_SHIFT' : '2_SHIFT';
+        const curWorkArea = String(u.workArea || '').trim();
         const isModified =
           u.status !== u._origStatus ||
           Boolean(u.pendingOffHire) !== u._origPending ||
           (u.replacedUnitId || '') !== u._origReplaced ||
           (u.reason || '') !== u._origReason ||
           (u.effectiveDate || '') !== (u._origEffectiveDate || '') ||
-          curShiftPattern !== (u._origShiftPattern || '2_SHIFT');
+          curShiftPattern !== (u._origShiftPattern || '2_SHIFT') ||
+          curWorkArea !== String(u._origWorkArea || '').trim();
 
         const rowCls = isModified
           ? 'bg-blue-50/60'
@@ -389,6 +408,12 @@ const PopulationModule = {
           <option value="2_SHIFT" ${curShiftPattern === '2_SHIFT' ? 'selected' : ''}>2 Shift (Day &amp; Night)</option>
           <option value="1_SHIFT" ${curShiftPattern === '1_SHIFT' ? 'selected' : ''}>1 Shift (Day Only)</option>
         `;
+
+        const workAreaSelectStyle = curWorkArea
+          ? 'border-indigo-300 bg-indigo-50 text-indigo-900'
+          : 'border-slate-300 bg-white text-slate-500';
+        const workAreaOpts = `<option value="" ${!curWorkArea ? 'selected' : ''}>— Not Set —</option>` +
+          workAreaOptions.map((wa) => `<option value="${escapeHtml(wa)}" ${curWorkArea === wa ? 'selected' : ''}>${escapeHtml(wa)}</option>`).join('');
 
         // Governance & Mutation Notes Column
         let govHtml = '';
@@ -444,6 +469,13 @@ const PopulationModule = {
             <td class="px-2.5 py-2 whitespace-nowrap">${escapeHtml(u.brand || '-')}</td>
             <td class="px-2.5 py-2 font-medium whitespace-nowrap">${escapeHtml(u.model)}</td>
             <td class="px-2.5 py-2 whitespace-nowrap">
+              <select ${isFrozen ? 'disabled' : ''}
+                onchange="PopulationModule.onInlineWorkAreaChange('${safeUnitJs}', this.value)"
+                class="min-w-[155px] px-2 py-1 text-xs font-semibold rounded border focus:outline-none disabled:opacity-75 ${workAreaSelectStyle}">
+                ${workAreaOpts}
+              </select>
+            </td>
+            <td class="px-2.5 py-2 whitespace-nowrap">
               <select ${disableSelect ? 'disabled' : ''}
                 onchange="PopulationModule.onInlineStatusChange('${safeUnitJs}', this.value)"
                 class="min-w-[140px] px-2 py-1 text-xs font-semibold rounded border focus:outline-none disabled:opacity-75 ${selectStyle}">
@@ -477,6 +509,13 @@ const PopulationModule = {
     const target = this.rosterUnits.find((u) => u.unitId === unitId);
     if (!target) return;
     target.shiftPattern = newPattern === '1_SHIFT' ? '1_SHIFT' : '2_SHIFT';
+    this.renderTable();
+  },
+
+  onInlineWorkAreaChange(unitId, newArea) {
+    const target = this.rosterUnits.find((u) => u.unitId === unitId);
+    if (!target) return;
+    target.workArea = String(newArea || '').trim();
     this.renderTable();
   },
 
@@ -669,7 +708,7 @@ const PopulationModule = {
     }
 
     const btn = document.getElementById('btn-pop-export-csv');
-    const headers = ['Site', 'Roster_Month', 'Unit_ID', 'Category', 'Equipment', 'Brand', 'Model', 'Roster_Status', 'Shift_Pattern', 'On_Hired_Flag', 'Effective_Date', 'Pending_Off_Hire', 'Replaced_Unit_ID', 'Technical_Reason'];
+    const headers = ['Site', 'Roster_Month', 'Unit_ID', 'Category', 'Equipment', 'Brand', 'Model', 'Work_Area', 'Roster_Status', 'Shift_Pattern', 'On_Hired_Flag', 'Effective_Date', 'Pending_Off_Hire', 'Replaced_Unit_ID', 'Technical_Reason'];
     const rows = allUnits.map((u) => [
       AuthModule.currentSite,
       this.selectedMonth,
@@ -678,6 +717,7 @@ const PopulationModule = {
       u.equipment,
       u.brand,
       u.model,
+      u.workArea || '',
       u.status,
       u.shiftPattern || '2_SHIFT',
       ['W', 'SW'].includes(u.status) ? 'ON_HIRED' : 'OFF_HIRED',
@@ -710,7 +750,8 @@ const PopulationModule = {
         (u.replacedUnitId || '') !== u._origReplaced ||
         (u.reason || '') !== u._origReason ||
         (u.effectiveDate || '') !== (u._origEffectiveDate || '') ||
-        (u.shiftPattern || '2_SHIFT') !== (u._origShiftPattern || '2_SHIFT')
+        (u.shiftPattern || '2_SHIFT') !== (u._origShiftPattern || '2_SHIFT') ||
+        String(u.workArea || '').trim() !== String(u._origWorkArea || '').trim()
     );
 
     if (changedUnits.length === 0 && !forceSave && this.isMaterialized) {
@@ -743,7 +784,9 @@ const PopulationModule = {
       replacedUnitId: u.replacedUnitId || '',
       reason: u.reason || '',
       pullInType: u.pullInType || '',
-      effectiveDate: u.effectiveDate || ''
+      effectiveDate: u.effectiveDate || '',
+      workArea: String(u.workArea || '').trim(),
+      workAreaChanged: String(u.workArea || '').trim() !== String(u._origWorkArea || '').trim()
     }));
 
     const res = await callBackendApi('MANAGE_UNIT_POPULATION', {
