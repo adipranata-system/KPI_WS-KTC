@@ -292,7 +292,19 @@ const UploadExcelModule = {
     const filterFrom = document.getElementById('excel-filter-from')?.value || '';
     const filterTo = document.getElementById('excel-filter-to')?.value || '';
     const todayYMD = getTodayWibYMD();
-    const currentMonthStart = `${todayYMD.slice(0, 7)}-01`;
+    const curY = Number(todayYMD.slice(0, 4));
+    const curM = Number(todayYMD.slice(5, 7));
+    const dayOfMonth = Number(todayYMD.slice(8, 10));
+    const session = typeof getUserSession === 'function' ? getUserSession() : null;
+    const isSuperadmin = String(session?.roleLevel || session?.role || '').trim().toUpperCase().includes('SUPERADMIN');
+    let currentMonthStart = `${todayYMD.slice(0, 7)}-01`;
+    if (isSuperadmin) {
+      currentMonthStart = '1900-01-01';
+    } else if (dayOfMonth <= 5) {
+      const prevDate = new Date(Date.UTC(curY, curM - 2, 1));
+      const prevYM = `${prevDate.getUTCFullYear()}-${String(prevDate.getUTCMonth() + 1).padStart(2, '0')}`;
+      currentMonthStart = `${prevYM}-01`;
+    }
 
     for (let r = headerRowIdx + 1; r < matrix.length; r++) {
       const row = matrix[r];
